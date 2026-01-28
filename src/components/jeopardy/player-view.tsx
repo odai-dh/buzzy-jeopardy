@@ -58,8 +58,16 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
   }, [gameData]);
 
   const canBuzz = useMemo(() => {
+    // Can't buzz on Daily Doubles - they're auto-assigned
+    if (activeClue?.isDailyDouble) return false;
     return activeClue && !activeClue.answered && !gameData?.gameState?.buzzedPlayer;
   }, [activeClue, gameData]);
+  
+  const isMyDailyDouble = useMemo(() => {
+    return activeClue?.isDailyDouble && 
+           gameData?.gameState?.buzzedPlayer?.playerId === playerId &&
+           !gameData?.gameState?.buzzedPlayer?.answer;
+  }, [activeClue, gameData, playerId]);
 
   const handleBuzz = async () => {
     if (!canBuzz || !playerId || !player || !gameRef) return;
@@ -109,11 +117,18 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
 
       <main className="flex-grow flex items-center justify-center">
         <AnimatePresence>
-          {iHaveBuzzed ? (
+          {iHaveBuzzed || isMyDailyDouble ? (
             <motion.div key="answer" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="w-full max-w-md">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-center font-headline text-2xl text-primary">What is...?</CardTitle>
+                  <CardTitle className="text-center font-headline text-2xl text-primary">
+                    {activeClue?.isDailyDouble ? 'DAILY DOUBLE!' : 'What is...?'}
+                  </CardTitle>
+                  {activeClue?.isDailyDouble && gameData?.gameState?.buzzedPlayer?.wager && (
+                    <p className="text-center text-lg text-accent font-bold">
+                      Wagering: ${gameData.gameState.buzzedPlayer.wager.toLocaleString()}
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleAnswerSubmit} className="space-y-4">
@@ -136,12 +151,19 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
             <motion.div key="clue" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="w-full max-w-lg">
               <Card className="shadow-2xl text-center border-primary border-2">
                 <CardHeader>
-                  <CardTitle className="font-headline text-accent bg-primary text-primary-foreground p-2 rounded-t-md">
+                  <CardTitle className="font-headline bg-primary text-primary-foreground p-2 rounded-t-md">
                     {activeClue.categoryName.toUpperCase()} - ${activeClue.value}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                   <p className="text-2xl md:text-3xl font-body leading-relaxed">{activeClue.clueText}</p>
+                  {activeClue.isDailyDouble && (
+                    <p className="mt-4 text-lg text-muted-foreground">
+                      {gameData?.gameState?.boardControl === playerId 
+                        ? "Host is collecting your wager..."
+                        : "This is another player's Daily Double"}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </motion.div>

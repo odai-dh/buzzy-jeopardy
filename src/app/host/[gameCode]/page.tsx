@@ -1,23 +1,32 @@
 "use client";
 
-import { useState, useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useState, useMemo, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { doc, collection, writeBatch } from 'firebase/firestore'; 
 import { useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'; 
 import type { GameData, Player, Category } from '@/lib/types';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Eye } from 'lucide-react';
 import { GameBoard } from '@/components/jeopardy/game-board';
 import { PlayerScoreboard } from '@/components/jeopardy/player-scoreboard';
 import { QRCodeDisplay } from '@/components/jeopardy/qr-code-display';
 import { Button } from '@/components/ui/button';
 import { JudgementModal } from '@/components/jeopardy/judgement-modal';
+import { DailyDoubleModal } from '@/components/jeopardy/daily-double-modal';
+import { GameResults } from '@/components/jeopardy/game-results';
+import { AnswerTimer } from '@/components/jeopardy/answer-timer';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 
 export default function HostPage() {
   const params = useParams();
+  const router = useRouter();
   const gameCode = params.gameCode as string;
   const firestore = useFirestore();
   const [showBoard, setShowBoard] = useState(false);
+  const [showDailyDouble, setShowDailyDouble] = useState(false);
+  const [dailyDoublePlayer, setDailyDoublePlayer] = useState<Player | null>(null);
+  const [revealedAnswer, setRevealedAnswer] = useState<string | null>(null);
 
   const gameRef = useMemoFirebase(() => firestore ? doc(firestore, `games/${gameCode}`) : null, [firestore, gameCode]);
   const { data: gameData, isLoading: isGameLoading, error: gameError } = useDoc<GameData>(gameRef);
@@ -46,6 +55,35 @@ export default function HostPage() {
   const handleSelectClue = (categoryIndex: number, clueIndex: number) => {
     if (!gameData || !gameRef) return;
 
+    const clue = categories[categoryIndex].clues[clueIndex];
+    
+    // Check if this is a Daily Double and determine who gets to answer
+    if (clue.isDailyDouble) {
+      const playerWithControl = gameData.gameState.boardControl 
+        ? players?.find(p => p.id === gameData.gameState.boardControl)
+        : players?.[0]; // Default to first player if no control set
+      
+      if (playerWithControl) {
+        setDailyDoublePlayer(playerWithControl);
+        setShowDailyDouble(true);
+        
+        // Set the clue as active but don't open it yet
+        const newCategories = JSON.parse(JSON.stringify(categories));
+        for (const category of newCategories) {
+          for (const c of category.clues) {
+            c.active = false;
+          }
+        }
+        newCategories[categoryIndex].clues[clueIndex].active = true;
+        
+        updateDocumentNonBlocking(gameRef, {
+          'gameState.activeClue': { categoryIndex, clueIndex },
+          'categories': newCategories,
+        });
+        return;
+      }
+    }
+
     const newCategories = JSON.parse(JSON.stringify(categories));
 
     // Deactivate any other active clue
@@ -57,11 +95,32 @@ export default function HostPage() {
     
     newCategories[categoryIndex].clues[clueIndex].active = true;
 
-    const updates = {
+    const updates: any = {
       'gameState.activeClue': { categoryIndex, clueIndex },
       'categories': newCategories,
+      'gameState.timerStartedAt': Date.now(),
     };
+    
+    setRevealedAnswer(null);
     updateDocumentNonBlocking(gameRef, updates);
+  };
+
+  const handleDailyDoubleWager = (wager: number) => {
+    if (!gameRef || !dailyDoublePlayer || !gameData?.gameState?.activeClue) return;
+    
+    setShowDailyDouble(false);
+    
+    // Set the wager and auto-assign to the player
+    updateDocumentNonBlocking(gameRef, {
+      'gameState.buzzedPlayer': {
+        playerId: dailyDoublePlayer.id,
+        playerName: dailyDoublePlayer.name,
+        answer: null,
+        wager: wager,
+        buzzedAt: Date.now(),
+      },
+      'gameState.timerStartedAt': Date.now(),
+    });
   };
 
   const handleJudgement = (isCorrect: boolean) => {
@@ -77,11 +136,12 @@ export default function HostPage() {
       updateDocumentNonBlocking(gameRef, {
         'gameState.activeClue': null,
         'gameState.buzzedPlayer': null,
+        'gameState.timerStartedAt': null,
       });
       return;
     }
 
-    const { playerId } = gameData.gameState.buzzedPlayer;
+    const { playerId, wager } = gameData.gameState.buzzedPlayer;
     const clue = categories[categoryIndex].clues[clueIndex];
     
     const playerDocRef = doc(firestore, `games/${gameCode}/players/${playerId}`);
@@ -89,16 +149,20 @@ export default function HostPage() {
     const player = players?.find(p => p.id === playerId);
     if (!player) return;
 
-    const scoreChange = isCorrect ? clue.value : -clue.value;
+    // Use wager if it's a Daily Double, otherwise use clue value
+    const scoreValue = wager || clue.value;
+    const scoreChange = isCorrect ? scoreValue : -scoreValue;
     const newScore = player.score + scoreChange;
     
     const gameUpdates: any = {
-      'gameState.buzzedPlayer': null
+      'gameState.buzzedPlayer': null,
+      'gameState.timerStartedAt': null,
     };
 
     const batch = writeBatch(firestore);
 
-    if (isCorrect) {
+    if (isCorrect || clue.isDailyDouble) {
+      // For Daily Double or correct answers, mark as answered and close
       const newCategories = JSON.parse(JSON.stringify(categories));
       newCategories[categoryIndex].clues[clueIndex].answered = true;
       newCategories[categoryIndex].clues[clueIndex].active = false;
@@ -110,6 +174,8 @@ export default function HostPage() {
     batch.update(playerDocRef, { score: newScore });
     batch.update(gameRef, gameUpdates);
     batch.commit().catch(e => console.error("Judgement failed", e));
+    
+    setRevealedAnswer(null);
   };
   
   const handleNoAnswer = () => {
@@ -124,6 +190,7 @@ export default function HostPage() {
       updateDocumentNonBlocking(gameRef, {
         'gameState.activeClue': null,
         'gameState.buzzedPlayer': null,
+        'gameState.timerStartedAt': null,
       });
       return;
     }
@@ -136,9 +203,57 @@ export default function HostPage() {
       categories: newCategories,
       'gameState.activeClue': null,
       'gameState.buzzedPlayer': null,
+      'gameState.timerStartedAt': null,
     };
     updateDocumentNonBlocking(gameRef, updates);
-  }
+    setRevealedAnswer(null);
+  };
+
+  const handleRevealAnswer = () => {
+    if (!gameData?.gameState?.activeClue) return;
+    const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
+    if (categoryIndex === null || clueIndex === null) return;
+    const clue = categories[categoryIndex].clues[clueIndex];
+    setRevealedAnswer(clue.answer);
+  };
+
+  const handleEndGame = () => {
+    if (!gameRef) return;
+    
+    // Find winner
+    const sortedPlayers = [...(players || [])].sort((a, b) => b.score - a.score);
+    const winner = sortedPlayers[0];
+    
+    updateDocumentNonBlocking(gameRef, {
+      'gameState.gameEnded': true,
+      'winnerId': winner?.id || null,
+      'gameState.activeClue': null,
+      'gameState.buzzedPlayer': null,
+      'gameState.timerStartedAt': null,
+    });
+  };
+
+  const handleTimeUp = () => {
+    if (gameData?.gameState?.buzzedPlayer && !gameData.gameState.buzzedPlayer.answer) {
+      // Player didn't answer in time
+      updateDocumentNonBlocking(gameRef!, {
+        'gameState.buzzedPlayer': null,
+        'gameState.timerStartedAt': null,
+      });
+    }
+  };
+
+  // Check if all clues are answered
+  const allCluesAnswered = useMemo(() => {
+    return categories.every(cat => cat.clues.every(clue => clue.answered));
+  }, [categories]);
+
+  useEffect(() => {
+    if (allCluesAnswered && showBoard && !gameData?.gameState?.gameEnded && categories.length > 0) {
+      // Auto-end game when all clues answered
+      handleEndGame();
+    }
+  }, [allCluesAnswered, showBoard, gameData?.gameState?.gameEnded, categories.length]);
   
   const loading = isGameLoading || arePlayersLoading;
   const error = gameError || playersError;
@@ -156,6 +271,14 @@ export default function HostPage() {
   }
   
   const playersArray = players || [];
+  const activeClueData = gameData.gameState?.activeClue 
+    ? categories[gameData.gameState.activeClue.categoryIndex!]?.clues[gameData.gameState.activeClue.clueIndex!]
+    : null;
+
+  // Show game results if ended
+  if (gameData.gameState?.gameEnded) {
+    return <GameResults players={playersArray} onNewGame={() => router.push('/create')} />;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -176,31 +299,86 @@ export default function HostPage() {
           </div>
         ) : (
           <>
-            <div className="flex-grow">
+            <div className="flex-grow space-y-4">
               <GameBoard 
                 categories={categories}
                 onSelectClue={handleSelectClue}
                 activeClue={gameData.gameState?.activeClue}
               />
-            </div>
-            <div className="w-full md:w-80 flex-shrink-0">
-              <PlayerScoreboard players={playersArray} />
-              {gameData.gameState.activeClue && (
-                 <Button onClick={handleNoAnswer} variant="outline" className="w-full mt-4">
-                    Mark as No Answer
-                 </Button>
+              
+              {/* Active Clue Display with Timer */}
+              {activeClueData && gameData.gameState?.activeClue && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <span className="text-accent">
+                        {categories[gameData.gameState.activeClue.categoryIndex!].name} - ${activeClueData.value}
+                      </span>
+                      {activeClueData.isDailyDouble && (
+                        <Badge className="bg-accent text-accent-foreground">Daily Double</Badge>
+                      )}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-2xl font-body">{activeClueData.clueText}</p>
+                    
+                    {gameData.gameState.timerStartedAt && !gameData.gameState.buzzedPlayer?.answer && (
+                      <AnswerTimer
+                        startTime={gameData.gameState.timerStartedAt}
+                        duration={gameData.gameState.timerDuration || 30}
+                        onTimeUp={handleTimeUp}
+                      />
+                    )}
+                    
+                    <div className="flex gap-2">
+                      {!revealedAnswer ? (
+                        <Button onClick={handleRevealAnswer} variant="outline" className="flex-1">
+                          <Eye className="mr-2 h-4 w-4" />
+                          Reveal Answer
+                        </Button>
+                      ) : (
+                        <div className="flex-1 p-4 bg-accent/10 border-2 border-accent rounded-lg">
+                          <p className="text-sm text-muted-foreground">Correct Answer:</p>
+                          <p className="text-xl font-bold text-accent">{revealedAnswer}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
               )}
+            </div>
+            <div className="w-full md:w-80 flex-shrink-0 space-y-4">
+              <PlayerScoreboard players={playersArray} highlightedPlayerId={gameData.gameState.boardControl || undefined} />
+              {gameData.gameState.activeClue && (
+                <Button onClick={handleNoAnswer} variant="outline" className="w-full">
+                  Mark as No Answer
+                </Button>
+              )}
+              <Button onClick={handleEndGame} variant="destructive" className="w-full">
+                End Game
+              </Button>
             </div>
           </>
         )}
       </main>
 
+      {/* Modals */}
       {gameData.gameState?.buzzedPlayer?.answer && (
         <JudgementModal
           gameData={gameData}
           categories={categories}
           players={playersArray}
           onJudgement={handleJudgement}
+        />
+      )}
+      
+      {showDailyDouble && dailyDoublePlayer && (
+        <DailyDoubleModal
+          isOpen={showDailyDouble}
+          playerName={dailyDoublePlayer.name}
+          playerScore={dailyDoublePlayer.score}
+          maxWager={Math.max(dailyDoublePlayer.score, 1000)}
+          onWagerSubmit={handleDailyDoubleWager}
         />
       )}
     </div>

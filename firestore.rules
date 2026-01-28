@@ -1,9 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow public access for MVP.
-    match /games/{gameId}/{document=**} {
-      allow read, write: if true;
+    // Game documents - anyone can read, only create new games
+    match /games/{gameId} {
+      // Allow anyone to read game data
+      allow read: if true;
+      
+      // Allow creation of new games
+      allow create: if true;
+      
+      // Only allow updates to specific fields by anyone (for real-time gameplay)
+      // In production, you'd want more specific rules based on auth
+      allow update: if true;
+      
+      // Players subcollection
+      match /players/{playerId} {
+        // Anyone can read player data
+        allow read: if true;
+        
+        // Anyone can create a player (joining a game)
+        allow create: if true;
+        
+        // Anyone can update player data (for score updates)
+        // In production, limit this to authenticated users updating their own data
+        allow update: if true;
+        
+        // Prevent deletion for data integrity
+        allow delete: if false;
+      }
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -1,5 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { CreateGameForm } from "@/components/jeopardy/create-game-form";
+import { CreateGameAIForm } from "@/components/jeopardy/create-game-ai-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sparkles, PenTool } from "lucide-react";
 
 export default function CreateGamePage() {
   return (
@@ -8,10 +14,39 @@ export default function CreateGamePage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline text-3xl text-primary">Create a New Game</CardTitle>
-            <CardDescription>Fill out the board below to start your own Jeopardy! game.</CardDescription>
+            <CardDescription>Choose how you want to create your Jeopardy! game.</CardDescription>
           </CardHeader>
           <CardContent>
-            <CreateGameForm />
+            <Tabs defaultValue="ai" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="ai" className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4" />
+                  AI Generated
+                </TabsTrigger>
+                <TabsTrigger value="manual" className="flex items-center gap-2">
+                  <PenTool className="h-4 w-4" />
+                  Manual Entry
+                </TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="ai" className="space-y-4">
+                <div className="bg-accent/10 border border-accent rounded-lg p-4 mb-4">
+                  <p className="text-sm text-foreground">
+                    <strong>✨ AI Mode:</strong> Just enter category names and let AI generate all the clues, answers, and Daily Doubles for you automatically!
+                  </p>
+                </div>
+                <CreateGameAIForm />
+              </TabsContent>
+              
+              <TabsContent value="manual" className="space-y-4">
+                <div className="bg-muted rounded-lg p-4 mb-4">
+                  <p className="text-sm text-muted-foreground">
+                    <strong>✏️ Manual Mode:</strong> Create your game from scratch by filling in every clue and answer yourself.
+                  </p>
+                </div>
+                <CreateGameForm />
+              </TabsContent>
+            </Tabs>
           </CardContent>
         </Card>
       </div>

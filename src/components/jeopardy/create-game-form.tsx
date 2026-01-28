@@ -81,6 +81,9 @@ export function CreateGameForm() {
           activeClue: null,
           buzzedPlayer: null,
           boardControl: null,
+          gameEnded: false,
+          timerStartedAt: null,
+          timerDuration: 30, // 30 seconds default
         }
       };
 

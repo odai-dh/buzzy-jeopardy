@@ -24,6 +24,8 @@ export interface BuzzedPlayer {
   playerId: string | null;
   answer: string | null;
   playerName: string;
+  wager?: number; // For Daily Doubles
+  buzzedAt?: number; // Timestamp for timer
 }
 
 export interface GameState {
@@ -33,6 +35,9 @@ export interface GameState {
   } | null;
   buzzedPlayer: BuzzedPlayer | null;
   boardControl: string | null; // playerId
+  gameEnded: boolean;
+  timerStartedAt?: number | null; // When current timer started
+  timerDuration?: number; // Duration in seconds
 }
 
 export interface GameData {
@@ -40,6 +45,7 @@ export interface GameData {
   code: string;
   categories: Category[];
   gameState: GameState;
+  winnerId?: string; // Player who won the game
 }
 
 export type ValidatePlayerAnswerOutput = AIOutputType;

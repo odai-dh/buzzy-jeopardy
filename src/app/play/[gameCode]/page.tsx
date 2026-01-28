@@ -10,7 +10,9 @@ function PlayerViewLoader() {
   );
 }
 
-export default function PlayPage({ params: { gameCode } }: { params: { gameCode: string } }) {
+export default async function PlayPage({ params }: { params: Promise<{ gameCode: string }> }) {
+  const { gameCode } = await params;
+  
   return (
     <Suspense fallback={<PlayerViewLoader />}>
         <PlayerView gameCode={gameCode} />
