@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * Core Philosophy: This ruleset enforces a strict user-ownership model for a Jeopardy-style game application.
+     * All game-related data (games, categories, clues, players) is nested under the user who created the game (the "host").
+     * This ensures that only the host can create, manage, or delete their own game content, providing strong data isolation.
+     *
+     * Data Structure: All application data is organized hierarchically under the `/users/{userId}` path. This structure leverages
+     * Firestore's path-based security to simplify rules. For example, a Clue document is located at
+     * `/users/{hostId}/games/{gameId}/categories/{categoryId}/clues/{clueId}`, making ownership clear from the path itself.
+     *
+     * Key Security Decisions:
+     * - Disallow User Listing: It is not possible to list all documents in the top-level `/users` collection to protect user privacy.
+     * - Strict Host Control: All game data, including player entries within a game, can only be managed by the game's host.
+     *   Even though a player document has a `userId`, write access is granted to the host for simplicity and security during prototyping.
+     * - Authorization over Validation: These rules are in "Prototyping Mode." They strictly enforce *who* can access data but do not
+     *   enforce the specific data types or shapes of that data (e.g., a clue's `text` field). This allows for rapid client-side iteration.
+     *
+     * Denormalization for Authorization: The `hostId` is denormalized onto each Game document. While the path `/users/{userId}` already
+     * provides the host's ID, including it in the document data allows for straightforward validation on creation (`request.resource.data.hostId == userId`)
+     * and ensures the relationship remains intact. Similarly, relational IDs like `gameId` and `categoryId` are included in child documents
+     * to enforce relational integrity during creation without needing costly `get()` calls.
+     *
+     * Structural Segregation: The entire data model is segregated by user. Each user's data tree (`/users/{userId}`) is a self-contained
+     * unit with a uniform security policy: only the owner of that tree can access it.
+     */
+
+    // --------------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------------
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the primary function for verifying document ownership.
+     * @param userId The UID of the user to check against.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if a document exists. Used to protect update/delete operations.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Combines ownership and existence checks for robust update/delete rules.
+     * Ensures an authenticated user is the owner of an existing document.
+     * @param userId The UID of the resource owner.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    // --------------------------------------------------------------------------
+    // Collection Rules
+    // --------------------------------------------------------------------------
+
+    /**
+     * @description Rules for a user's own profile document.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user can create their own user profile document.
+     * @deny (list) Another user (`auth.uid: 'user_xyz'`) cannot list all documents in the `/users` collection.
+     * @principle Restricts access to a user's own data tree and prevents enumeration of all application users.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for games created by a user.
+       * @path /users/{userId}/games/{gameId}
+       * @allow (create) The user specified in the path (`userId`) can create a new game document.
+       * @deny (update) A different user (`auth.uid: 'user_xyz'`) cannot update a game owned by `userId`.
+       * @principle Enforces path-based ownership; only the user (host) can manage their own games.
+       */
+      match /games/{gameId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.hostId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.hostId == resource.data.hostId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Rules for categories within a user's game.
+         * @path /users/{userId}/games/{gameId}/categories/{categoryId}
+         * @allow (list) The game host (`userId`) can list all categories for their game.
+         * @deny (create) An unauthenticated user cannot create a category.
+         * @principle Inherits ownership from the parent path (`/users/{userId}`). Ensures data is only managed by the game host.
+         */
+        match /categories/{categoryId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.gameId == gameId;
+          allow update: if isExistingOwner(userId) && request.resource.data.gameId == resource.data.gameId;
+          allow delete: if isExistingOwner(userId);
+
+          /**
+           * @description Rules for clues within a game's category.
+           * @path /users/{userId}/games/{gameId}/categories/{categoryId}/clues/{clueId}
+           * @allow (delete) The game host (`userId`) can delete a clue from one of their categories.
+           * @deny (get) Another user (`auth.uid: 'user_xyz'`) cannot read a clue from a game they do not own.
+           * @principle Deeply nested ownership. Access control is consistently derived from the top-level user ID.
+           */
+          match /clues/{clueId} {
+            allow get: if isOwner(userId);
+            allow list: if isOwner(userId);
+            allow create: if isOwner(userId) && request.resource.data.categoryId == categoryId;
+            allow update: if isExistingOwner(userId) && request.resource.data.categoryId == resource.data.categoryId;
+            allow delete: if isExistingOwner(userId);
+          }
+        }
+
+        /**
+         * @description Rules for players participating in a game.
+         * @path /users/{userId}/games/{gameId}/players/{playerId}
+         * @allow (create) The game host (`userId`) can create a player document for their game.
+         * @deny (update) A player (`auth.uid` matches `resource.data.userId`) cannot update their own score if they are not the host.
+         * @principle Centralized Management. Only the game's host can manage the player list to maintain game integrity.
+         */
+        match /players/{playerId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.gameId == gameId;
+          allow update: if isExistingOwner(userId) && request.resource.data.gameId == resource.data.gameId && request.resource.data.userId == resource.data.userId;
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+  }
+}
