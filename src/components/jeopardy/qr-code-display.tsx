@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { QRCodeCanvas as QRCode } from 'qrcode.react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -16,8 +16,10 @@ export function QRCodeDisplay({ gameCode }: QRCodeDisplayProps) {
   const [joinUrl, setJoinUrl] = useState('');
 
   useEffect(() => {
-    // This ensures window is defined, preventing SSR errors.
-    const url = `${window.location.origin}/join?code=${gameCode}`;
+    // Use NEXT_PUBLIC_APP_URL for a publicly accessible URL in development,
+    // otherwise fall back to window.location.origin.
+    const origin = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
+    const url = `${origin}/join?code=${gameCode}`;
     setJoinUrl(url);
   }, [gameCode]);
 
@@ -41,7 +43,7 @@ export function QRCodeDisplay({ gameCode }: QRCodeDisplayProps) {
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
         <div className="p-4 bg-white rounded-lg">
-          <QRCode value={joinUrl} size={256} level="H" />
+          <QRCodeCanvas value={joinUrl} size={256} level="H" />
         </div>
         <div className="flex w-full items-center space-x-2">
           <Input value={joinUrl} readOnly />
