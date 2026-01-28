@@ -12,8 +12,7 @@ import { Button } from '@/components/ui/button';
 import { JudgementModal } from '@/components/jeopardy/judgement-modal';
 
 
-export default function HostPage({ params }: { params: { gameCode: string } }) {
-  const { gameCode } = params;
+export default function HostPage({ params: { gameCode } }: { params: { gameCode: string } }) {
   const firestore = useFirestore();
   const [showBoard, setShowBoard] = useState(false);
 
