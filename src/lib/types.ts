@@ -1,3 +1,5 @@
+import type { ValidatePlayerAnswerOutput as AIOutputType } from '@/ai/flows/validate-player-answer';
+
 export interface Clue {
   value: number;
   clueText: string;
@@ -39,3 +41,5 @@ export interface GameData {
   categories: Category[];
   gameState: GameState;
 }
+
+export type ValidatePlayerAnswerOutput = AIOutputType;

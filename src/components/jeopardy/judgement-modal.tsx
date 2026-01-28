@@ -5,16 +5,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, CheckCircle, XCircle, BrainCircuit } from 'lucide-react';
-import type { GameData, Player, ValidatePlayerAnswerOutput } from '@/lib/types';
+import type { GameData, Player, ValidatePlayerAnswerOutput, Category } from '@/lib/types';
 import { validatePlayerAnswerAction } from '@/app/actions';
 
 interface JudgementModalProps {
   gameData: GameData;
+  categories: Category[];
   players: Player[];
   onJudgement: (isCorrect: boolean) => void;
 }
 
-export function JudgementModal({ gameData, players, onJudgement }: JudgementModalProps) {
+export function JudgementModal({ gameData, categories, players, onJudgement }: JudgementModalProps) {
   const [aiResult, setAiResult] = useState<ValidatePlayerAnswerOutput | null>(null);
   const [isLoadingAi, setIsLoadingAi] = useState(false);
 
@@ -23,7 +24,7 @@ export function JudgementModal({ gameData, players, onJudgement }: JudgementModa
   }
 
   const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
-  const clue = gameData.categories[categoryIndex!].clues[clueIndex!];
+  const clue = categories[categoryIndex!].clues[clueIndex!];
   const player = players.find(p => p.id === gameData.gameState.buzzedPlayer!.playerId);
   const playerAnswer = gameData.gameState.buzzedPlayer.answer;
 
@@ -62,7 +63,7 @@ export function JudgementModal({ gameData, players, onJudgement }: JudgementModa
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl text-primary">{player.name} Buzzed In!</DialogTitle>
           <DialogDescription>
-            For ${clue.value} in category "{gameData.categories[categoryIndex!].name}"
+            For ${clue.value} in category "{categories[categoryIndex!].name}"
           </DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-4">

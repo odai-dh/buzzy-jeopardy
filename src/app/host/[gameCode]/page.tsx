@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { doc, collection, writeBatch } from 'firebase/firestore'; 
 import { useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'; 
-import type { GameData, Player } from '@/lib/types';
+import type { GameData, Player, Category } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { GameBoard } from '@/components/jeopardy/game-board';
 import { PlayerScoreboard } from '@/components/jeopardy/player-scoreboard';
@@ -24,11 +24,24 @@ export default function HostPage() {
 
   const playersRef = useMemoFirebase(() => firestore ? collection(firestore, `games/${gameCode}/players`) : null, [firestore, gameCode]);
   const { data: players, isLoading: arePlayersLoading, error: playersError } = useCollection<Player>(playersRef);
+  
+  const categories = useMemo(() => {
+    if (!gameData?.categories) {
+      return [];
+    }
+    if (Array.isArray(gameData.categories)) {
+      return gameData.categories;
+    }
+    // It's an object, so convert it back to an array, sorting by numeric keys
+    return Object.entries(gameData.categories)
+      .sort(([keyA], [keyB]) => parseInt(keyA) - parseInt(keyB))
+      .map(([, value]) => value as Category);
+  }, [gameData]);
 
   const handleSelectClue = (categoryIndex: number, clueIndex: number) => {
     if (!gameData || !gameRef) return;
 
-    const newCategories = JSON.parse(JSON.stringify(gameData.categories));
+    const newCategories = JSON.parse(JSON.stringify(categories));
 
     // Deactivate any other active clue
     for (const category of newCategories) {
@@ -53,7 +66,7 @@ export default function HostPage() {
     if (categoryIndex === null || clueIndex === null) return;
     
     const { playerId } = gameData.gameState.buzzedPlayer;
-    const clue = gameData.categories[categoryIndex].clues[clueIndex];
+    const clue = categories[categoryIndex].clues[clueIndex];
     
     const playerDocRef = doc(firestore, `games/${gameCode}/players/${playerId}`);
     
@@ -70,7 +83,7 @@ export default function HostPage() {
     const batch = writeBatch(firestore);
 
     if (isCorrect) {
-      const newCategories = JSON.parse(JSON.stringify(gameData.categories));
+      const newCategories = JSON.parse(JSON.stringify(categories));
       newCategories[categoryIndex].clues[clueIndex].answered = true;
       newCategories[categoryIndex].clues[clueIndex].active = false;
       gameUpdates.categories = newCategories;
@@ -88,7 +101,7 @@ export default function HostPage() {
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
     if (categoryIndex === null || clueIndex === null) return;
 
-    const newCategories = JSON.parse(JSON.stringify(gameData.categories));
+    const newCategories = JSON.parse(JSON.stringify(categories));
     newCategories[categoryIndex].clues[clueIndex].answered = true;
     newCategories[categoryIndex].clues[clueIndex].active = false;
     
@@ -138,7 +151,7 @@ export default function HostPage() {
           <>
             <div className="flex-grow">
               <GameBoard 
-                categories={gameData.categories}
+                categories={categories}
                 onSelectClue={handleSelectClue}
                 activeClue={gameData.gameState?.activeClue}
               />
@@ -158,6 +171,7 @@ export default function HostPage() {
       {gameData.gameState?.buzzedPlayer?.answer && (
         <JudgementModal
           gameData={gameData}
+          categories={categories}
           players={playersArray}
           onJudgement={handleJudgement}
         />
