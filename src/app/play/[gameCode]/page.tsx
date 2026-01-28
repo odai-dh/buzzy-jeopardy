@@ -11,8 +11,7 @@ function PlayerViewLoader() {
   );
 }
 
-export default function PlayPage({ params }: { params: { gameCode: string } }) {
-  const { gameCode } = params;
+export default function PlayPage({ params: { gameCode } }: { params: { gameCode: string } }) {
   return (
     <Suspense fallback={<PlayerViewLoader />}>
         <PlayerView gameCode={gameCode} />
