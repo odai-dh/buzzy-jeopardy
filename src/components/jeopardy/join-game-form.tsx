@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { collection, getDoc, doc } from "firebase/firestore";
 import { useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { Button } from "@/components/ui/button";
@@ -20,9 +20,11 @@ const joinSchema = z.object({
 
 type JoinFormValues = z.infer<typeof joinSchema>;
 
-export function JoinGameForm({ gameCode }: { gameCode?: string }) {
+export function JoinGameForm() {
   const router = useRouter();
   const firestore = useFirestore();
+  const searchParams = useSearchParams();
+  const gameCode = searchParams.get('code');
 
   const form = useForm<JoinFormValues>({
     resolver: zodResolver(joinSchema),
