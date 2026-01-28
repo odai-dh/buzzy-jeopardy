@@ -27,17 +27,31 @@ export default function HostPage() {
 
   const handleSelectClue = (categoryIndex: number, clueIndex: number) => {
     if (!gameData || !gameRef) return;
+
+    const newCategories = JSON.parse(JSON.stringify(gameData.categories));
+
+    // Deactivate any other active clue
+    for (const category of newCategories) {
+      for (const clue of category.clues) {
+        clue.active = false;
+      }
+    }
+    
+    newCategories[categoryIndex].clues[clueIndex].active = true;
+
     const updates = {
       'gameState.activeClue': { categoryIndex, clueIndex },
-      [`categories.${categoryIndex}.clues.${clueIndex}.active`]: true,
+      'categories': newCategories,
     };
     updateDocumentNonBlocking(gameRef, updates);
   };
 
   const handleJudgement = (isCorrect: boolean) => {
-    if (!gameData?.gameState?.activeClue || !gameData?.gameState?.buzzedPlayer?.playerId || !gameRef) return;
+    if (!gameData?.gameState?.activeClue || !gameData?.gameState?.buzzedPlayer?.playerId || !gameRef || !firestore) return;
 
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
+    if (categoryIndex === null || clueIndex === null) return;
+    
     const { playerId } = gameData.gameState.buzzedPlayer;
     const clue = gameData.categories[categoryIndex].clues[clueIndex];
     
@@ -53,13 +67,17 @@ export default function HostPage() {
       'gameState.buzzedPlayer': null
     };
 
+    const batch = writeBatch(firestore);
+
     if (isCorrect) {
-      gameUpdates[`categories.${categoryIndex}.clues.${clueIndex}.answered`] = true;
+      const newCategories = JSON.parse(JSON.stringify(gameData.categories));
+      newCategories[categoryIndex].clues[clueIndex].answered = true;
+      newCategories[categoryIndex].clues[clueIndex].active = false;
+      gameUpdates.categories = newCategories;
       gameUpdates['gameState.activeClue'] = null;
       gameUpdates['gameState.boardControl'] = playerId;
     }
     
-    const batch = writeBatch(firestore);
     batch.update(playerDocRef, { score: newScore });
     batch.update(gameRef, gameUpdates);
     batch.commit().catch(e => console.error("Judgement failed", e));
@@ -68,8 +86,14 @@ export default function HostPage() {
   const handleNoAnswer = () => {
     if (!gameData?.gameState?.activeClue || !gameRef) return;
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
+    if (categoryIndex === null || clueIndex === null) return;
+
+    const newCategories = JSON.parse(JSON.stringify(gameData.categories));
+    newCategories[categoryIndex].clues[clueIndex].answered = true;
+    newCategories[categoryIndex].clues[clueIndex].active = false;
+    
     const updates = {
-      [`categories.${categoryIndex}.clues.${clueIndex}.answered`]: true,
+      categories: newCategories,
       'gameState.activeClue': null,
       'gameState.buzzedPlayer': null,
     };
