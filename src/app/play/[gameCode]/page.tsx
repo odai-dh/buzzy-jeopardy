@@ -11,10 +11,10 @@ function PlayerViewLoader() {
   );
 }
 
-export default function PlayPage({ params }: { params: { gameCode: string } }) {
+export default function PlayPage({ params: { gameCode } }: { params: { gameCode: string } }) {
   return (
     <Suspense fallback={<PlayerViewLoader />}>
-        <PlayerView gameCode={params.gameCode} />
+        <PlayerView gameCode={gameCode} />
     </Suspense>
   );
 }
