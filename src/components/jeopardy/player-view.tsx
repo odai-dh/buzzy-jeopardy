@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ref, onValue, update, runTransaction } from 'firebase/database';
-import { db } from '@/lib/firebase';
+import { doc, runTransaction } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import type { GameData, Player, Clue } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,8 +17,8 @@ interface PlayerViewProps {
 
 export function PlayerView({ gameCode }: PlayerViewProps) {
   const router = useRouter();
+  const firestore = useFirestore();
   const [playerId, setPlayerId] = useState<string | null>(null);
-  const [gameData, setGameData] = useState<GameData | null>(null);
   const [iHaveBuzzed, setIHaveBuzzed] = useState(false);
   const [answer, setAnswer] = useState('');
 
@@ -31,29 +31,21 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
     }
   }, [gameCode, router]);
 
+  const gameRef = useMemoFirebase(() => firestore ? doc(firestore, `games/${gameCode}`) : null, [firestore, gameCode]);
+  const { data: gameData, isLoading: isGameLoading } = useDoc<GameData>(gameRef);
+
+  const playerRef = useMemoFirebase(() => (firestore && playerId) ? doc(firestore, `games/${gameCode}/players/${playerId}`) : null, [firestore, gameCode, playerId]);
+  const { data: player, isLoading: isPlayerLoading } = useDoc<Player>(playerRef);
+
+
   useEffect(() => {
-    if (!playerId) return;
-
-    const gameRef = ref(db, `games/${gameCode}`);
-    const unsubscribe = onValue(gameRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        setGameData(data);
-        if (data.gameState?.buzzedPlayer?.playerId !== playerId) {
-          setIHaveBuzzed(false);
-          setAnswer('');
-        }
-      } else {
-        router.push('/'); // Game ended or doesn't exist
-      }
-    });
-
-    return () => unsubscribe();
-  }, [playerId, gameCode, router]);
-
-  const player: Player | undefined = useMemo(() => {
-    if (!gameData || !playerId) return undefined;
-    return gameData.players?.[playerId];
+    if (gameData && gameData.gameState?.buzzedPlayer?.playerId !== playerId) {
+      setIHaveBuzzed(false);
+      setAnswer('');
+    }
+     if (gameData?.gameState?.buzzedPlayer?.playerId === playerId) {
+      setIHaveBuzzed(true);
+    }
   }, [gameData, playerId]);
 
   const activeClue: (Clue & { categoryName: string }) | null = useMemo(() => {
@@ -69,26 +61,37 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
     return activeClue && !activeClue.answered && !gameData?.gameState?.buzzedPlayer;
   }, [activeClue, gameData]);
 
-  const handleBuzz = () => {
-    if (!canBuzz || !playerId) return;
-    const buzzedPlayerRef = ref(db, `games/${gameCode}/gameState/buzzedPlayer`);
-    runTransaction(buzzedPlayerRef, (currentData) => {
-      if (currentData === null) {
-        setIHaveBuzzed(true);
-        return { playerId: playerId, answer: null };
-      }
-      return; // Abort transaction
-    });
+  const handleBuzz = async () => {
+    if (!canBuzz || !playerId || !player || !gameRef) return;
+    
+    try {
+      await runTransaction(firestore, async (transaction) => {
+        const gameDoc = await transaction.get(gameRef);
+        if (!gameDoc.exists()) {
+          throw "Game does not exist!";
+        }
+        const currentData = gameDoc.data() as GameData;
+        if (currentData.gameState.buzzedPlayer === null) {
+          transaction.update(gameRef, { 
+            "gameState.buzzedPlayer": { playerId: playerId, answer: null, playerName: player.name } 
+          });
+          setIHaveBuzzed(true);
+        }
+      });
+    } catch (e) {
+      console.error("Buzz-in failed: ", e);
+    }
   };
 
   const handleAnswerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!iHaveBuzzed || answer.trim() === '') return;
-    const answerRef = ref(db, `games/${gameCode}/gameState/buzzedPlayer/answer`);
-    update(ref(db), { [`games/${gameCode}/gameState/buzzedPlayer/answer`]: answer });
+    if (!iHaveBuzzed || answer.trim() === '' || !gameRef) return;
+    updateDocumentNonBlocking(gameRef, { 'gameState.buzzedPlayer.answer': answer });
   };
+  
+  const isLoading = isGameLoading || isPlayerLoading;
 
-  if (!player) {
+  if (isLoading || !player) {
     return <div className="flex items-center justify-center min-h-screen"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
   }
 
@@ -120,8 +123,11 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
                       placeholder="Your answer..."
                       autoFocus
                       className="text-center text-lg h-12"
+                      disabled={!!gameData?.gameState?.buzzedPlayer?.answer}
                     />
-                    <Button type="submit" className="w-full" size="lg">Submit Answer</Button>
+                    <Button type="submit" className="w-full" size="lg" disabled={!!gameData?.gameState?.buzzedPlayer?.answer}>
+                      {gameData?.gameState?.buzzedPlayer?.answer ? 'Waiting for Judgement...' : 'Submit Answer'}
+                    </Button>
                   </form>
                 </CardContent>
               </Card>

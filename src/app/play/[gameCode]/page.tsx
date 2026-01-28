@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { PlayerView } from '@/components/jeopardy/player-view';
 import { Loader2 } from 'lucide-react';
+import { FirebaseClientProvider } from '@/firebase';
 
 function PlayerViewLoader() {
   return (
@@ -13,7 +14,7 @@ function PlayerViewLoader() {
 export default function PlayPage({ params }: { params: { gameCode: string } }) {
   return (
     <Suspense fallback={<PlayerViewLoader />}>
-      <PlayerView gameCode={params.gameCode} />
+        <PlayerView gameCode={params.gameCode} />
     </Suspense>
   );
 }

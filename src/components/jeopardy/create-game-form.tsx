@@ -4,8 +4,8 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { ref, set } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { doc } from "firebase/firestore";
+import { useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { generateGameCode } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { GameData } from "@/lib/types";
 
 const clueSchema = z.object({
@@ -41,6 +41,7 @@ const defaultCategories = Array(5).fill({ name: "", clues: defaultClues });
 
 export function CreateGameForm() {
   const router = useRouter();
+  const firestore = useFirestore();
   const form = useForm<GameFormValues>({
     resolver: zodResolver(gameSchema),
     defaultValues: {
@@ -48,7 +49,7 @@ export function CreateGameForm() {
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields } = useFieldArray({
     control: form.control,
     name: "categories",
   });
@@ -58,9 +59,10 @@ export function CreateGameForm() {
   async function onSubmit(data: GameFormValues) {
     try {
       const gameCode = generateGameCode();
-      const gameRef = ref(db, `games/${gameCode}`);
+      const gameRef = doc(firestore, `games/${gameCode}`);
       
-      const gameData: Partial<GameData> = {
+      const gameData: GameData = {
+        id: gameCode,
         code: gameCode,
         categories: data.categories.map(cat => ({
           name: cat.name,
@@ -71,7 +73,6 @@ export function CreateGameForm() {
             answered: false,
           }))
         })),
-        players: {},
         gameState: {
           activeClue: null,
           buzzedPlayer: null,
@@ -79,7 +80,7 @@ export function CreateGameForm() {
         }
       };
 
-      await set(gameRef, gameData);
+      setDocumentNonBlocking(gameRef, gameData, {});
 
       toast({
         title: "Game Created!",

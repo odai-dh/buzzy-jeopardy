@@ -4,14 +4,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ref, push, set } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { collection, getDoc, doc } from "firebase/firestore";
+import { useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { toast } from "@/hooks/use-toast";
 import { Loader2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import type { Player } from "@/lib/types";
 
 const joinSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters.").max(20, "Name cannot be longer than 20 characters."),
@@ -23,6 +24,7 @@ export function JoinGameForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const gameCode = searchParams.get('code');
+  const firestore = useFirestore();
 
   const form = useForm<JoinFormValues>({
     resolver: zodResolver(joinSchema),
@@ -37,21 +39,31 @@ export function JoinGameForm() {
     if (!gameCode) return;
 
     try {
-      const playersRef = ref(db, `games/${gameCode}/players`);
-      const newPlayerRef = push(playersRef);
-      const playerId = newPlayerRef.key;
+      const gameRef = doc(firestore, `games/${gameCode}`);
+      const gameDoc = await getDoc(gameRef);
 
-      if (!playerId) {
+      if (!gameDoc.exists()) {
+        toast({
+          variant: "destructive",
+          title: "Game not found",
+          description: "The game code you entered is invalid. Please check and try again.",
+        });
+        return;
+      }
+      
+      const playersRef = collection(firestore, `games/${gameCode}/players`);
+      const newPlayer: Omit<Player, 'id'> = {
+        name: data.name,
+        score: 0,
+      };
+
+      const newPlayerRef = await addDocumentNonBlocking(playersRef, newPlayer);
+
+      if (!newPlayerRef?.id) {
         throw new Error("Could not generate player ID");
       }
 
-      await set(newPlayerRef, {
-        id: playerId,
-        name: data.name,
-        score: 0,
-      });
-
-      localStorage.setItem(`jeopardy-player-${gameCode}`, playerId);
+      localStorage.setItem(`jeopardy-player-${gameCode}`, newPlayerRef.id);
       
       toast({
         title: `Welcome, ${data.name}!`,

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from 'react';
-import { ref, onValue, set, update } from 'firebase/database';
-import { db } from '@/lib/firebase';
+import { useState } from 'react';
+import { doc, collection, writeBatch } from 'firebase/firestore'; 
+import { useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'; 
 import type { GameData, Player } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { GameBoard } from '@/components/jeopardy/game-board';
@@ -11,90 +11,85 @@ import { QRCodeDisplay } from '@/components/jeopardy/qr-code-display';
 import { Button } from '@/components/ui/button';
 import { JudgementModal } from '@/components/jeopardy/judgement-modal';
 
+
 export default function HostPage({ params }: { params: { gameCode: string } }) {
   const { gameCode } = params;
-  const [gameData, setGameData] = useState<GameData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const firestore = useFirestore();
   const [showBoard, setShowBoard] = useState(false);
 
-  useEffect(() => {
-    const gameRef = ref(db, `games/${gameCode}`);
-    const unsubscribe = onValue(gameRef, (snapshot) => {
-      if (snapshot.exists()) {
-        setGameData(snapshot.val());
-        setError(null);
-      } else {
-        setError("Game not found. Please check the game code.");
-        setGameData(null);
-      }
-      setLoading(false);
-    }, (err) => {
-      console.error(err);
-      setError("An error occurred while fetching game data.");
-      setLoading(false);
-    });
+  const gameRef = useMemoFirebase(() => firestore ? doc(firestore, `games/${gameCode}`) : null, [firestore, gameCode]);
+  const { data: gameData, isLoading: isGameLoading, error: gameError } = useDoc<GameData>(gameRef);
 
-    return () => unsubscribe();
-  }, [gameCode]);
+  const playersRef = useMemoFirebase(() => firestore ? collection(firestore, `games/${gameCode}/players`) : null, [firestore, gameCode]);
+  const { data: players, isLoading: arePlayersLoading, error: playersError } = useCollection<Player>(playersRef);
 
   const handleSelectClue = (categoryIndex: number, clueIndex: number) => {
-    if (!gameData) return;
-    const updates: any = {};
-    updates[`/games/${gameCode}/gameState/activeClue`] = { categoryIndex, clueIndex };
-    updates[`/games/${gameCode}/categories/${categoryIndex}/clues/${clueIndex}/active`] = true;
-    update(ref(db), updates);
+    if (!gameData || !gameRef) return;
+    const updates = {
+      'gameState.activeClue': { categoryIndex, clueIndex },
+      [`categories.${categoryIndex}.clues.${clueIndex}.active`]: true,
+    };
+    updateDocumentNonBlocking(gameRef, updates);
   };
 
   const handleJudgement = (isCorrect: boolean) => {
-    if (!gameData?.gameState?.activeClue || !gameData?.gameState?.buzzedPlayer?.playerId) return;
+    if (!gameData?.gameState?.activeClue || !gameData?.gameState?.buzzedPlayer?.playerId || !gameRef) return;
 
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
     const { playerId } = gameData.gameState.buzzedPlayer;
     const clue = gameData.categories[categoryIndex].clues[clueIndex];
-    const player = gameData.players[playerId];
+    
+    const playerDocRef = doc(firestore, `games/${gameCode}/players/${playerId}`);
+    
+    const player = players?.find(p => p.id === playerId);
+    if (!player) return;
 
     const scoreChange = isCorrect ? clue.value : -clue.value;
     const newScore = player.score + scoreChange;
     
-    const updates: any = {};
-    updates[`/games/${gameCode}/players/${playerId}/score`] = newScore;
-    updates[`/games/${gameCode}/gameState/buzzedPlayer`] = null; // Reset buzzed player
-    
+    const gameUpdates: any = {
+      'gameState.buzzedPlayer': null
+    };
+
     if (isCorrect) {
-      updates[`/games/${gameCode}/categories/${categoryIndex}/clues/${clueIndex}/answered`] = true;
-      updates[`/games/${gameCode}/gameState/activeClue`] = null; // Clue is done
-      updates[`/games/${gameCode}/gameState/boardControl`] = playerId; // Give board control
+      gameUpdates[`categories.${categoryIndex}.clues.${clueIndex}.answered`] = true;
+      gameUpdates['gameState.activeClue'] = null;
+      gameUpdates['gameState.boardControl'] = playerId;
     }
-    // If incorrect, activeClue remains so others can buzz in.
     
-    update(ref(db), updates);
+    const batch = writeBatch(firestore);
+    batch.update(playerDocRef, { score: newScore });
+    batch.update(gameRef, gameUpdates);
+    batch.commit().catch(e => console.error("Judgement failed", e));
   };
   
   const handleNoAnswer = () => {
-    if (!gameData?.gameState?.activeClue) return;
+    if (!gameData?.gameState?.activeClue || !gameRef) return;
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
-     const updates: any = {};
-    updates[`/games/${gameCode}/categories/${categoryIndex}/clues/${clueIndex}/answered`] = true;
-    updates[`/games/${gameCode}/gameState/activeClue`] = null;
-    updates[`/games/${gameCode}/gameState/buzzedPlayer`] = null;
-    update(ref(db), updates);
+    const updates = {
+      [`categories.${categoryIndex}.clues.${clueIndex}.answered`]: true,
+      'gameState.activeClue': null,
+      'gameState.buzzedPlayer': null,
+    };
+    updateDocumentNonBlocking(gameRef, updates);
   }
-
+  
+  const loading = isGameLoading || arePlayersLoading;
+  const error = gameError || playersError;
 
   if (loading) {
     return <div className="flex items-center justify-center min-h-screen"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
   }
 
   if (error) {
-    return <div className="flex items-center justify-center min-h-screen text-destructive text-xl">{error}</div>;
+    return <div className="flex items-center justify-center min-h-screen text-destructive text-xl">{error.message}</div>;
   }
 
   if (!gameData) {
-    return <div className="flex items-center justify-center min-h-screen text-muted-foreground text-xl">Waiting for game data...</div>;
+    return <div className="flex items-center justify-center min-h-screen text-muted-foreground text-xl">Game not found. Please check the game code.</div>;
   }
   
-  const playersArray = gameData.players ? Object.values(gameData.players) : [];
+  const playersArray = players || [];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -124,9 +119,11 @@ export default function HostPage({ params }: { params: { gameCode: string } }) {
             </div>
             <div className="w-full md:w-80 flex-shrink-0">
               <PlayerScoreboard players={playersArray} />
-              <Button onClick={handleNoAnswer} variant="outline" className="w-full mt-4" disabled={!gameData.gameState.activeClue}>
-                Mark as No Answer
-              </Button>
+              {gameData.gameState.activeClue && (
+                 <Button onClick={handleNoAnswer} variant="outline" className="w-full mt-4">
+                    Mark as No Answer
+                 </Button>
+              )}
             </div>
           </>
         )}
@@ -135,6 +132,7 @@ export default function HostPage({ params }: { params: { gameCode: string } }) {
       {gameData.gameState?.buzzedPlayer?.answer && (
         <JudgementModal
           gameData={gameData}
+          players={playersArray}
           onJudgement={handleJudgement}
         />
       )}

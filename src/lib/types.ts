@@ -21,6 +21,7 @@ export interface Player {
 export interface BuzzedPlayer {
   playerId: string | null;
   answer: string | null;
+  playerName: string;
 }
 
 export interface GameState {
@@ -33,8 +34,8 @@ export interface GameState {
 }
 
 export interface GameData {
+  id: string;
   code: string;
   categories: Category[];
-  players: Record<string, Player>;
   gameState: GameState;
 }

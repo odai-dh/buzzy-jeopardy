@@ -5,15 +5,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, CheckCircle, XCircle, BrainCircuit } from 'lucide-react';
-import type { GameData, ValidatePlayerAnswerOutput } from '@/lib/types';
+import type { GameData, Player, ValidatePlayerAnswerOutput } from '@/lib/types';
 import { validatePlayerAnswerAction } from '@/app/actions';
 
 interface JudgementModalProps {
   gameData: GameData;
+  players: Player[];
   onJudgement: (isCorrect: boolean) => void;
 }
 
-export function JudgementModal({ gameData, onJudgement }: JudgementModalProps) {
+export function JudgementModal({ gameData, players, onJudgement }: JudgementModalProps) {
   const [aiResult, setAiResult] = useState<ValidatePlayerAnswerOutput | null>(null);
   const [isLoadingAi, setIsLoadingAi] = useState(false);
 
@@ -23,8 +24,14 @@ export function JudgementModal({ gameData, onJudgement }: JudgementModalProps) {
 
   const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
   const clue = gameData.categories[categoryIndex!].clues[clueIndex!];
-  const player = gameData.players[gameData.gameState.buzzedPlayer.playerId];
+  const player = players.find(p => p.id === gameData.gameState.buzzedPlayer!.playerId);
   const playerAnswer = gameData.gameState.buzzedPlayer.answer;
+
+  if (!player) {
+    // Player might have disconnected, or data is not synced yet.
+    // Host can manually close this or we can handle it. For now, let's just not render.
+    return null;
+  }
 
   const handleAskAi = async () => {
     setIsLoadingAi(true);
