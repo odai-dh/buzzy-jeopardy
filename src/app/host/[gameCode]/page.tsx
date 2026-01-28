@@ -25,17 +25,22 @@ export default function HostPage() {
   const playersRef = useMemoFirebase(() => firestore ? collection(firestore, `games/${gameCode}/players`) : null, [firestore, gameCode]);
   const { data: players, isLoading: arePlayersLoading, error: playersError } = useCollection<Player>(playersRef);
   
-  const categories = useMemo(() => {
+  const categories: Category[] = useMemo(() => {
     if (!gameData?.categories) {
       return [];
     }
+    
+    let categoriesArray: any[] = [];
     if (Array.isArray(gameData.categories)) {
-      return gameData.categories;
+      categoriesArray = gameData.categories;
+    } else if (typeof gameData.categories === 'object' && gameData.categories !== null) {
+      categoriesArray = Object.entries(gameData.categories)
+        .sort(([keyA], [keyB]) => parseInt(keyA) - parseInt(keyB))
+        .map(([, value]) => value);
     }
-    // It's an object, so convert it back to an array, sorting by numeric keys
-    return Object.entries(gameData.categories)
-      .sort(([keyA], [keyB]) => parseInt(keyA) - parseInt(keyB))
-      .map(([, value]) => value as Category);
+
+    // Filter out invalid categories. An invalid category could be null, or an object without a name.
+    return categoriesArray.filter(cat => cat && cat.name && Array.isArray(cat.clues));
   }, [gameData]);
 
   const handleSelectClue = (categoryIndex: number, clueIndex: number) => {

@@ -36,16 +36,20 @@ type GameFormValues = z.infer<typeof gameSchema>;
 
 const dollarValues = [200, 400, 600, 800, 1000];
 
-const defaultClues = dollarValues.map(() => ({ clueText: "", answer: "", isDailyDouble: false }));
-const defaultCategories = Array(5).fill({ name: "", clues: defaultClues });
-
 export function CreateGameForm() {
   const router = useRouter();
   const firestore = useFirestore();
   const form = useForm<GameFormValues>({
     resolver: zodResolver(gameSchema),
     defaultValues: {
-      categories: defaultCategories,
+      categories: Array.from({ length: 5 }, () => ({
+        name: "",
+        clues: dollarValues.map(() => ({
+          clueText: "",
+          answer: "",
+          isDailyDouble: false,
+        })),
+      })),
     },
   });
 
