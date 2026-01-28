@@ -1,0 +1,40 @@
+export interface Clue {
+  value: number;
+  clueText: string;
+  answer: string;
+  isDailyDouble: boolean;
+  active: boolean;
+  answered: boolean;
+}
+
+export interface Category {
+  name: string;
+  clues: Clue[];
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  score: number;
+}
+
+export interface BuzzedPlayer {
+  playerId: string | null;
+  answer: string | null;
+}
+
+export interface GameState {
+  activeClue: {
+    categoryIndex: number | null;
+    clueIndex: number | null;
+  } | null;
+  buzzedPlayer: BuzzedPlayer | null;
+  boardControl: string | null; // playerId
+}
+
+export interface GameData {
+  code: string;
+  categories: Category[];
+  players: Record<string, Player>;
+  gameState: GameState;
+}

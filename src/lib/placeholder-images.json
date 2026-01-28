@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "jeopardy-hero",
+      "description": "A dramatic quiz show style background",
+      "imageUrl": "https://images.unsplash.com/photo-1635234469667-5ac7e9027cc3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxxdWl6JTIwc2hvd3xlbnwwfHx8fDE3Njk2MDc2Mzl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "quiz show"
+    }
+  ]
 }
