@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { useParams } from 'next/navigation';
 import { doc, collection, writeBatch } from 'firebase/firestore'; 
 import { useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'; 
 import type { GameData, Player } from '@/lib/types';
@@ -12,7 +13,9 @@ import { Button } from '@/components/ui/button';
 import { JudgementModal } from '@/components/jeopardy/judgement-modal';
 
 
-export default function HostPage({ params: { gameCode } }: { params: { gameCode: string } }) {
+export default function HostPage() {
+  const params = useParams();
+  const gameCode = params.gameCode as string;
   const firestore = useFirestore();
   const [showBoard, setShowBoard] = useState(false);
 
