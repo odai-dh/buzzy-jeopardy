@@ -70,6 +70,17 @@ export default function HostPage() {
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
     if (categoryIndex === null || clueIndex === null) return;
     
+    // Check if the indices are valid for the current categories array
+    if (categoryIndex >= categories.length || !categories[categoryIndex] || clueIndex >= categories[categoryIndex].clues.length) {
+      console.error("Invalid activeClue indices detected during judgement.", { categoryIndex, clueIndex });
+      // Reset the game state to a safe default
+      updateDocumentNonBlocking(gameRef, {
+        'gameState.activeClue': null,
+        'gameState.buzzedPlayer': null,
+      });
+      return;
+    }
+
     const { playerId } = gameData.gameState.buzzedPlayer;
     const clue = categories[categoryIndex].clues[clueIndex];
     
@@ -105,6 +116,17 @@ export default function HostPage() {
     if (!gameData?.gameState?.activeClue || !gameRef) return;
     const { categoryIndex, clueIndex } = gameData.gameState.activeClue;
     if (categoryIndex === null || clueIndex === null) return;
+
+    // Check if the indices are valid for the current categories array
+    if (categoryIndex >= categories.length || !categories[categoryIndex] || clueIndex >= categories[categoryIndex].clues.length) {
+      console.error("Invalid activeClue indices detected for no-answer.", { categoryIndex, clueIndex });
+      // Reset the game state to a safe default
+      updateDocumentNonBlocking(gameRef, {
+        'gameState.activeClue': null,
+        'gameState.buzzedPlayer': null,
+      });
+      return;
+    }
 
     const newCategories = JSON.parse(JSON.stringify(categories));
     newCategories[categoryIndex].clues[clueIndex].answered = true;
