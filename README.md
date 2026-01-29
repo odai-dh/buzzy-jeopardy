@@ -1,83 +1,252 @@
-# JeopardyVerse
+# 🎯 BuzzJeopardy
 
-A real-time multiplayer Jeopardy-style quiz game built with Next.js, Firebase, and AI-powered answer validation.
+A fun, real-time multiplayer trivia game inspired by Jeopardy! Perfect for parties, classrooms, team building, or game nights with friends.
 
-## Features
+![Game Preview](https://img.shields.io/badge/Next.js-15-black?logo=next.js) ![Firebase](https://img.shields.io/badge/Firebase-Realtime-orange?logo=firebase) ![AI Powered](https://img.shields.io/badge/AI-Gemini-blue?logo=google)
 
-- 🎮 **Real-time Multiplayer**: Live gameplay with instant updates across all devices
-- 🎯 **Daily Doubles**: Players can wager on special clues for higher stakes
-- ⏱️ **Answer Timer**: 30-second countdown for answering questions
-- 🤖 **AI Answer Validation**: Google AI (Gemini) validates player answers intelligently
-- 📱 **Mobile Optimized**: Responsive design works great on phones and tablets
-- 🏆 **Automatic Game End**: Shows results when all clues are answered
-- 👑 **Board Control**: Tracks which player chooses the next clue
+---
 
-## Getting Started
+## 🎮 Quick Start (Play in 5 Minutes!)
+
+### Step 1: Install & Run
+
+```bash
+# Clone the repo
+git clone https://github.com/odai-dh/jeopardy-mobail
+cd buzzy-jeopardy
+
+# Install dependencies
+npm install
+
+# Start the game
+npm run dev
+```
+
+### Step 2: Open the Game
+
+Go to **http://localhost:3000** in your browser
+
+### Step 3: Create a Game
+
+1. Click **"Create Game"**
+2. Either:
+   - **Use AI** 🤖 - Enter a topic and let AI generate questions for you!
+   - **Manual** ✍️ - Create your own categories and clues
+3. Click **"Create Game"** when done
+
+### Step 4: Invite Players
+
+- Share the **6-digit game code** with players
+- Or let them scan the **QR code** on screen
+- Players join at: `http://YOUR-IP:3000/join`
+
+### Step 5: Play!
+
+- Host clicks clues to reveal them
+- Players buzz in and answer
+- First correct answer wins the points!
+
+---
+
+## 📱 Playing on Multiple Devices (Same WiFi)
+
+To play with friends on their phones/tablets:
+
+1. Find your computer's IP address:
+   ```bash
+   # Mac
+   ipconfig getifaddr en0
+   
+   # Windows
+   ipconfig
+   ```
+
+2. Create a `.env` file with:
+   ```
+   NEXT_PUBLIC_APP_URL=http://YOUR-IP-ADDRESS:3000
+   ```
+   Example: `NEXT_PUBLIC_APP_URL=http://192.168.0.29:3000`
+
+3. Restart the server: `npm run dev`
+
+4. Players can now join using the QR code or by going to:
+   `http://YOUR-IP-ADDRESS:3000/join`
+
+---
+
+## 🎲 How to Play
+
+### 👑 Host (Game Master)
+
+| Action | How |
+|--------|-----|
+| Start game | Click a clue on the board |
+| Reveal answer | Click "Reveal Answer" button |
+| Judge answers | Click ✅ Correct or ❌ Incorrect |
+| Use AI judge | Click "Ask AI" for automatic judging |
+| Skip question | Click "Mark as No Answer" |
+| End early | Click "End Game" |
+
+### 🎯 Players
+
+| Action | How |
+|--------|-----|
+| Join game | Enter code or scan QR |
+| Buzz in | Tap the big **BUZZ** button |
+| Answer | Type your answer and submit |
+| Win | Get the most points! |
+
+### 💡 Tips
+
+- **Daily Doubles**: Special clues where you can wager your points!
+- **Phrase as a question**: "What is..." or "Who is..." (like real Jeopardy!)
+- **Speed matters**: First to buzz gets to answer
+
+---
+
+## ✨ Features
+
+| Feature | Description |
+|---------|-------------|
+| 🎮 **Real-time Play** | Instant updates - no refreshing needed |
+| 🤖 **AI Questions** | Generate entire games from a topic |
+| 🧠 **AI Judging** | Smart answer validation (typos OK!) |
+| ⭐ **Daily Doubles** | Wager points on special clues |
+| ⏱️ **Timer** | 30-second countdown to answer |
+| 📱 **Mobile Ready** | Works great on phones |
+| 🎨 **Dark Theme** | Easy on the eyes |
+| 📊 **Scoreboard** | Live score tracking |
+| 🏆 **Winner Screen** | Celebration at the end |
+
+---
+
+## 🛠️ Setup Guide
 
 ### Prerequisites
 
-- Node.js 20+ 
-- Firebase project configured
-- Google AI API key (for answer validation)
+- **Node.js 20+** - [Download here](https://nodejs.org/)
+- **Google AI API Key** - [Get one free](https://makersuite.google.com/app/apikey)
 
-### Installation
+### Environment Variables
 
-1. Clone this repository
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+Create a `.env` file in the root folder:
 
-3. Set up environment variables in `.env`:
-   ```
-   GOOGLE_GENAI_API_KEY=your_api_key_here
-   ```
+```env
+# Required - For AI features
+GOOGLE_GENAI_API_KEY=your_google_ai_api_key
 
-4. Run the development server:
-   ```bash
-   npm run dev
-   ```
+# Optional - For multiplayer on local network
+NEXT_PUBLIC_APP_URL=http://YOUR-LOCAL-IP:3000
+```
 
-5. Open [http://localhost:3000](http://localhost:3000)
+### Firebase Setup (Already Configured!)
 
-## How to Play
+This project comes with Firebase pre-configured. If you want to use your own Firebase:
 
-### As a Host:
-1. Click "Create Game" and fill in 5 categories with 5 clues each
-2. Mark Daily Doubles where appropriate
-3. Share the game code or QR code with players
-4. Start the game when players have joined
-5. Click clues to reveal them to players
-6. Use AI validation or manually judge player answers
-7. View final results when all clues are answered
+1. Create a project at [Firebase Console](https://console.firebase.google.com)
+2. Enable Firestore Database
+3. Update `src/firebase/config.ts` with your credentials
 
-### As a Player:
-1. Navigate to the join page or scan the QR code
-2. Enter your name
-3. Wait for the host to start the game
-4. When a clue appears, tap the buzz button to answer
-5. Type your answer (remember to phrase it as a question!)
-6. Watch your score update based on correct/incorrect answers
+---
 
-## Project Structure
+## 📁 Project Structure
 
-- `/src/app` - Next.js app router pages
-- `/src/components/jeopardy` - Game-specific components
-- `/src/components/ui` - Reusable UI components
-- `/src/firebase` - Firebase configuration and hooks
-- `/src/ai` - Genkit AI flows for answer validation
-- `/firestore.rules` - Firestore security rules
+```
+src/
+├── app/                    # Pages
+│   ├── page.tsx           # Home page
+│   ├── create/            # Create game page
+│   ├── join/              # Join game page
+│   ├── host/[gameCode]/   # Host view
+│   └── play/[gameCode]/   # Player view
+├── components/
+│   ├── jeopardy/          # Game components
+│   │   ├── game-board.tsx
+│   │   ├── player-view.tsx
+│   │   ├── judgement-modal.tsx
+│   │   └── ...
+│   └── ui/                # UI components
+├── firebase/              # Firebase hooks & config
+├── ai/                    # AI answer validation
+└── lib/                   # Utilities & types
+```
 
-## Technologies
+---
 
-- **Next.js 15** - React framework
-- **Firebase/Firestore** - Real-time database
-- **Genkit + Google AI** - AI answer validation
-- **Tailwind CSS** - Styling
-- **Radix UI** - Accessible UI components
-- **Framer Motion** - Animations
-- **React Hook Form + Zod** - Form handling and validation
+## 🎨 Customization
 
-## License
+### Change Colors
 
-This is a Firebase Studio starter project.
+Edit `src/app/globals.css` - look for CSS variables:
+
+```css
+:root {
+  --primary: 270 80% 60%;      /* Purple */
+  --accent: 45 100% 55%;       /* Yellow/Gold */
+  --background: 250 25% 8%;    /* Dark background */
+}
+```
+
+### Change Game Settings
+
+In `src/app/host/[gameCode]/page.tsx`:
+- Timer duration: Look for `timerDuration || 30`
+- Number of clues per category: Currently 5
+
+---
+
+## 🐛 Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| Players can't join | Make sure they're on same WiFi and using your IP address |
+| QR code doesn't work | Set `NEXT_PUBLIC_APP_URL` in `.env` |
+| AI not working | Check your `GOOGLE_GENAI_API_KEY` is valid |
+| Game stuck | Refresh the page or create a new game |
+| Styling broken | Run `npm run dev` again |
+
+---
+
+## 🚀 Deployment
+
+### Deploy to Vercel (Recommended)
+
+1. Push code to GitHub
+2. Connect repo to [Vercel](https://vercel.com)
+3. Add environment variables in Vercel dashboard
+4. Deploy!
+
+### Deploy to Firebase Hosting
+
+```bash
+npm run build
+firebase deploy
+```
+
+---
+
+## 🤝 Contributing
+
+Feel free to submit issues and pull requests!
+
+---
+
+## 📜 License
+
+MIT License - Use it however you want!
+
+---
+
+## 🙏 Credits
+
+Built with:
+- [Next.js](https://nextjs.org/) - React framework
+- [Firebase](https://firebase.google.com/) - Real-time database
+- [Google Gemini](https://ai.google.dev/) - AI features
+- [Tailwind CSS](https://tailwindcss.com/) - Styling
+- [shadcn/ui](https://ui.shadcn.com/) - UI components
+- [Framer Motion](https://www.framer.com/motion/) - Animations
+
+---
+
+**Made with ❤️ for game nights everywhere!**
