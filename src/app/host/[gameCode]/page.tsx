@@ -289,7 +289,10 @@ export default function HostPage() {
       </div>
 
       <header className="relative z-10 p-4 gradient-primary shadow-lg glow-primary">
-        <h1 className="text-3xl font-headline text-center text-white">BuzzyJeopardy Host</h1>
+        <div className="flex items-center justify-center gap-3">
+          <img src="/favicon_io/android-chrome-192x192.png" alt="BuzzyJeopardy" className="w-10 h-10" />
+          <h1 className="text-3xl font-headline text-center text-white">BuzzyJeopardy Host</h1>
+        </div>
         <p className="text-center text-white/80">Game Code: <span className="font-bold text-accent">{gameCode}</span></p>
       </header>
       

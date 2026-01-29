@@ -18,10 +18,7 @@ export default function Home() {
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="relative">
-              <div className="absolute inset-0 gradient-accent rounded-lg blur group-hover:blur-md transition-all" />
-              <div className="relative gradient-accent p-2 rounded-lg">
-                <Sparkles className="h-5 w-5 text-background" />
-              </div>
+              <img src="/favicon_io/android-chrome-192x192.png" alt="BuzzyJeopardy" className="w-10 h-10" />
             </div>
             <span className="text-xl font-bold text-gradient-accent font-headline">
               BuzzyJeopardy
