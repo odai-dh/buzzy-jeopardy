@@ -24,7 +24,7 @@ export default function Home() {
               </div>
             </div>
             <span className="text-xl font-bold text-gradient-accent font-headline">
-              JeopardyVerse
+              BuzzyJeopardy
             </span>
           </Link>
           <Button asChild className="gradient-primary hover:opacity-90 border-0 glow-primary">

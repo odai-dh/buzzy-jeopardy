@@ -4,8 +4,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: 'JeopardyVerse',
-  description: 'Create and play Jeopardy games in real-time.',
+  title: 'BuzzyJeopardy',
+  description: 'Create and play trivia games in real-time.',
 };
 
 export default function RootLayout({

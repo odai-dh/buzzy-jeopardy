@@ -29,7 +29,7 @@ export default function CreateGamePage() {
               </div>
             </div>
             <span className="text-xl font-bold text-gradient-accent font-headline">
-              JeopardyVerse
+              BuzzyJeopardy
             </span>
           </Link>
           <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">

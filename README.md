@@ -1,4 +1,4 @@
-# 🎯 BuzzJeopardy
+# 🎯 BuzzyJeopardy
 
 A fun, real-time multiplayer trivia game inspired by Jeopardy! Perfect for parties, classrooms, team building, or game nights with friends.
 
@@ -12,7 +12,7 @@ A fun, real-time multiplayer trivia game inspired by Jeopardy! Perfect for parti
 
 ```bash
 # Clone the repo
-git clone https://github.com/odai-dh/jeopardy-mobail
+git clone https://github.com/odai-dh/buzzy-jeopardy
 cd buzzy-jeopardy
 
 # Install dependencies
