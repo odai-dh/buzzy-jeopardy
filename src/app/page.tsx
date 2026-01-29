@@ -85,7 +85,6 @@ export default function Home() {
           </h2>
           
           <div className="grid gap-8 md:grid-cols-3 max-w-5xl mx-auto">
-            {/* Card 1 */}
             <div className="group relative">
               <div className="absolute inset-0 bg-[hsl(var(--game-blue))] rounded-2xl blur-xl opacity-30 group-hover:opacity-50 transition-opacity" />
               <div className="relative glass-card rounded-2xl p-8 h-full hover:scale-105 transition-transform duration-300">
@@ -94,7 +93,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-2xl font-bold mb-3 font-headline">Create</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  Build your game board with custom categories, clues, and Daily Doubles. Use AI to generate questions instantly! ✨
+                  Write your own custom questions or pick a category and let AI generate them for you! Your game, your rules. ✨
                 </p>
               </div>
             </div>
@@ -108,7 +107,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-2xl font-bold mb-3 font-headline">Share</h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  Get a unique game code & QR code. Friends can join instantly from their phones – no app needed! 📱
+                  Share the game code or scan the QR code. Players join from their phones on the same WiFi – perfect for game nights! 📱
                 </p>
               </div>
             </div>
@@ -183,8 +182,19 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-border py-8">
-        <div className="container mx-auto text-center">
-          <p className="text-muted-foreground">Built for fun. Inspired by a classic. 🎉</p>
+        <div className="container mx-auto text-center space-y-2">
+          <p className="text-muted-foreground">Inspired by Jeopardy! Built for game nights. 👾</p>
+          <p className="text-sm text-muted-foreground/70">
+            Made with ❤️ by{' '}
+            <a 
+              href="https://www.odaidh.dev/" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="text-accent hover:text-accent/80 underline underline-offset-2 transition-colors"
+            >
+              Odai
+            </a>
+          </p>
         </div>
       </footer>
     </main>
