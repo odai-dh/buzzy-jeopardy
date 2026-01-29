@@ -103,13 +103,13 @@ export function JoinGameForm() {
             <FormItem>
               <FormLabel>Your Name</FormLabel>
               <FormControl>
-                <Input placeholder="Alex Trebek" {...field} />
+                <Input placeholder="Alex Trebek" {...field} className="bg-secondary border-border" />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+        <Button type="submit" className="w-full gradient-primary hover:opacity-90 glow-primary border-0" size="lg" disabled={isSubmitting}>
           {isSubmitting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (

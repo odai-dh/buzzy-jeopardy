@@ -4,8 +4,8 @@ import { Loader2 } from 'lucide-react';
 
 function PlayerViewLoader() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background text-primary">
-      <Loader2 className="h-16 w-16 animate-spin" />
+    <div className="flex items-center justify-center min-h-screen gradient-game-bg">
+      <Loader2 className="h-16 w-16 animate-spin text-primary" />
     </div>
   );
 }

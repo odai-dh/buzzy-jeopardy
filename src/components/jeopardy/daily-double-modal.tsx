@@ -43,19 +43,19 @@ export function DailyDoubleModal({
 
   return (
     <Dialog open={isOpen}>
-      <DialogContent className="sm:max-w-md" hideClose>
+      <DialogContent className="sm:max-w-md glass-card border-border" hideClose>
         <DialogHeader>
-          <DialogTitle className="text-center text-3xl font-headline text-accent">
+          <DialogTitle className="text-center text-3xl font-headline text-gradient-accent">
             DAILY DOUBLE!
           </DialogTitle>
-          <DialogDescription className="text-center text-lg">
+          <DialogDescription className="text-center text-lg text-muted-foreground">
             {playerName}, make your wager!
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           <div className="space-y-2">
             <Label htmlFor="wager" className="text-base">
-              Your Score: <span className="font-bold text-primary">${playerScore.toLocaleString()}</span>
+              Your Score: <span className="font-bold text-accent">${playerScore.toLocaleString()}</span>
             </Label>
             <Label htmlFor="wager" className="text-sm text-muted-foreground">
               Wager Amount (${minWager} - ${maxWager.toLocaleString()})
@@ -68,7 +68,7 @@ export function DailyDoubleModal({
               value={wager}
               onChange={(e) => setWager(e.target.value)}
               placeholder={`Enter wager...`}
-              className="text-2xl text-center font-bold"
+              className="text-2xl text-center font-bold bg-secondary border-border"
               autoFocus
             />
             {!isValid && wager && (
@@ -81,14 +81,14 @@ export function DailyDoubleModal({
             <Button
               type="button"
               variant="outline"
-              className="flex-1"
+              className="flex-1 border-border hover:bg-secondary"
               onClick={() => setWager(Math.min(playerScore, maxWager).toString())}
             >
               All In (${Math.min(playerScore, maxWager).toLocaleString()})
             </Button>
             <Button
               type="submit"
-              className="flex-1"
+              className="flex-1 gradient-accent text-background hover:opacity-90 border-0"
               disabled={!isValid}
             >
               Lock In Wager

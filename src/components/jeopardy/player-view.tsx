@@ -100,28 +100,34 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
   const isLoading = isGameLoading || isPlayerLoading;
 
   if (isLoading || !player) {
-    return <div className="flex items-center justify-center min-h-screen"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
+    return <div className="flex items-center justify-center min-h-screen gradient-game-bg"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
   }
 
   return (
-    <div className="flex flex-col h-screen bg-background p-4">
-      <header className="flex-shrink-0 flex justify-between items-center pb-4 border-b">
-        <h1 className="text-xl font-bold">{player.name}</h1>
+    <div className="flex flex-col h-screen gradient-game-bg p-4">
+      {/* Background effects */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-10 right-10 w-48 h-48 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-20 left-10 w-64 h-64 bg-accent/20 rounded-full blur-3xl animate-pulse delay-500" />
+      </div>
+      
+      <header className="relative z-10 flex-shrink-0 flex justify-between items-center pb-4 border-b border-border">
+        <h1 className="text-xl font-bold font-headline">{player.name}</h1>
         <div className="text-right">
           <p className="text-sm text-muted-foreground">Score</p>
-          <p className={`text-3xl font-bold font-headline ${player.score < 0 ? 'text-destructive' : 'text-primary'}`}>
+          <p className={`text-3xl font-bold font-headline ${player.score < 0 ? 'text-destructive' : 'text-gradient-accent'}`}>
             ${player.score.toLocaleString()}
           </p>
         </div>
       </header>
 
-      <main className="flex-grow flex items-center justify-center">
+      <main className="relative z-10 flex-grow flex items-center justify-center">
         <AnimatePresence>
           {iHaveBuzzed || isMyDailyDouble ? (
             <motion.div key="answer" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="w-full max-w-md">
-              <Card>
+              <Card className="glass-card border-border">
                 <CardHeader>
-                  <CardTitle className="text-center font-headline text-2xl text-primary">
+                  <CardTitle className="text-center font-headline text-2xl text-gradient-primary">
                     {activeClue?.isDailyDouble ? 'DAILY DOUBLE!' : 'What is...?'}
                   </CardTitle>
                   {activeClue?.isDailyDouble && gameData?.gameState?.buzzedPlayer?.wager && (
@@ -137,10 +143,10 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
                       onChange={(e) => setAnswer(e.target.value)}
                       placeholder="Your answer..."
                       autoFocus
-                      className="text-center text-lg h-12"
+                      className="text-center text-lg h-12 bg-secondary border-border"
                       disabled={!!gameData?.gameState?.buzzedPlayer?.answer}
                     />
-                    <Button type="submit" className="w-full" size="lg" disabled={!!gameData?.gameState?.buzzedPlayer?.answer}>
+                    <Button type="submit" className="w-full gradient-primary hover:opacity-90" size="lg" disabled={!!gameData?.gameState?.buzzedPlayer?.answer}>
                       {gameData?.gameState?.buzzedPlayer?.answer ? 'Waiting for Judgement...' : 'Submit Answer'}
                     </Button>
                   </form>
@@ -149,9 +155,9 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
             </motion.div>
           ) : activeClue ? (
             <motion.div key="clue" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="w-full max-w-lg">
-              <Card className="shadow-2xl text-center border-primary border-2">
+              <Card className="shadow-2xl text-center glass-card border-2 border-primary glow-primary">
                 <CardHeader>
-                  <CardTitle className="font-headline bg-primary text-primary-foreground p-2 rounded-t-md">
+                  <CardTitle className="font-headline gradient-primary text-primary-foreground p-2 rounded-t-md">
                     {activeClue.categoryName.toUpperCase()} - ${activeClue.value}
                   </CardTitle>
                 </CardHeader>
@@ -175,12 +181,12 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
         </AnimatePresence>
       </main>
 
-      <footer className="flex-shrink-0 flex items-center justify-center pt-4">
+      <footer className="relative z-10 flex-shrink-0 flex items-center justify-center pt-4">
         <motion.div whileTap={{ scale: canBuzz ? 0.95 : 1 }}>
           <Button
             onClick={handleBuzz}
             disabled={!canBuzz}
-            className="w-48 h-48 rounded-full text-3xl font-bold flex flex-col shadow-lg disabled:opacity-50 disabled:bg-muted disabled:shadow-none disabled:text-muted-foreground bg-accent text-accent-foreground hover:bg-accent/90"
+            className="w-48 h-48 rounded-full text-3xl font-bold flex flex-col shadow-lg disabled:opacity-50 disabled:bg-muted disabled:shadow-none disabled:text-muted-foreground gradient-accent text-background hover:opacity-90 glow-accent border-0"
           >
             <Zap className="h-16 w-16" />
             BUZZ IN

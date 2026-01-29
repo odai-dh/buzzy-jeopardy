@@ -23,18 +23,26 @@ export function GameResults({ players, onNewGame }: GameResultsProps) {
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center gradient-game-bg"
     >
-      <Card className="w-full max-w-2xl mx-4">
+      {/* Background effects */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-accent/30 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-primary/30 rounded-full blur-3xl animate-pulse delay-500" />
+      </div>
+      
+      <Card className="relative z-10 w-full max-w-2xl mx-4 glass-card border-border">
         <CardHeader className="text-center space-y-4 pb-2">
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: "spring" }}
+            className="relative"
           >
-            <Trophy className="w-24 h-24 mx-auto text-accent" />
+            <div className="absolute inset-0 bg-accent/30 rounded-full blur-xl" />
+            <Trophy className="relative w-24 h-24 mx-auto text-accent drop-shadow-lg" />
           </motion.div>
-          <CardTitle className="text-4xl font-headline text-primary">
+          <CardTitle className="text-4xl font-headline text-gradient-primary">
             Game Over!
           </CardTitle>
           {winner && (
@@ -88,7 +96,7 @@ export function GameResults({ players, onNewGame }: GameResultsProps) {
               animate={{ opacity: 1 }}
               transition={{ delay: 1 }}
             >
-              <Button onClick={onNewGame} className="w-full" size="lg">
+              <Button onClick={onNewGame} className="w-full gradient-accent text-background hover:opacity-90 glow-accent border-0" size="lg">
                 Create New Game
               </Button>
             </motion.div>

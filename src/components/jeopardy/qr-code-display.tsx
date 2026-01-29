@@ -36,18 +36,18 @@ export function QRCodeDisplay({ gameCode }: QRCodeDisplayProps) {
   }
 
   return (
-    <Card className="w-full max-w-md text-center">
+    <Card className="w-full max-w-md text-center glass-card border-border">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Players, Join Here!</CardTitle>
-        <CardDescription>Scan the QR code with your phone or use the link below.</CardDescription>
+        <CardTitle className="font-headline text-2xl text-gradient-primary">Players, Join Here!</CardTitle>
+        <CardDescription className="text-muted-foreground">Scan the QR code with your phone or use the link below.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
-        <div className="p-4 bg-white rounded-lg">
+        <div className="p-4 bg-white rounded-xl shadow-lg">
           <QRCodeCanvas value={joinUrl} size={256} level="H" />
         </div>
         <div className="flex w-full items-center space-x-2">
-          <Input value={joinUrl} readOnly />
-          <Button variant="outline" size="icon" onClick={copyToClipboard}>
+          <Input value={joinUrl} readOnly className="bg-secondary border-border" />
+          <Button variant="outline" size="icon" onClick={copyToClipboard} className="border-border hover:bg-secondary">
             <Copy className="h-4 w-4" />
           </Button>
         </div>

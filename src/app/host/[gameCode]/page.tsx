@@ -259,15 +259,15 @@ export default function HostPage() {
   const error = gameError || playersError;
 
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
+    return <div className="flex items-center justify-center min-h-screen gradient-game-bg"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
   }
 
   if (error) {
-    return <div className="flex items-center justify-center min-h-screen text-destructive text-xl">{error.message}</div>;
+    return <div className="flex items-center justify-center min-h-screen gradient-game-bg text-destructive text-xl">{error.message}</div>;
   }
 
   if (!gameData) {
-    return <div className="flex items-center justify-center min-h-screen text-muted-foreground text-xl">Game not found. Please check the game code.</div>;
+    return <div className="flex items-center justify-center min-h-screen gradient-game-bg text-muted-foreground text-xl">Game not found. Please check the game code.</div>;
   }
   
   const playersArray = players || [];
@@ -281,19 +281,25 @@ export default function HostPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="p-4 bg-primary text-primary-foreground shadow-md">
-        <h1 className="text-3xl font-headline text-center">JeopardyVerse Host</h1>
-        <p className="text-center text-primary-foreground/80">Game Code: <span className="font-bold text-accent">{gameCode}</span></p>
+    <div className="min-h-screen gradient-game-bg text-foreground">
+      {/* Background effects */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-[hsl(var(--game-blue))]/10 rounded-full blur-3xl animate-pulse delay-700" />
+      </div>
+
+      <header className="relative z-10 p-4 gradient-primary shadow-lg glow-primary">
+        <h1 className="text-3xl font-headline text-center text-white">JeopardyVerse Host</h1>
+        <p className="text-center text-white/80">Game Code: <span className="font-bold text-accent">{gameCode}</span></p>
       </header>
       
-      <main className="flex flex-col md:flex-row p-4 gap-4">
+      <main className="relative z-10 flex flex-col md:flex-row p-4 gap-4">
         {!showBoard ? (
-          <div className="w-full flex flex-col items-center justify-center gap-8 text-center p-8 border-2 border-dashed rounded-lg">
-            <h2 className="text-4xl font-headline text-primary">Waiting for Players...</h2>
+          <div className="w-full flex flex-col items-center justify-center gap-8 text-center p-8 border-2 border-dashed border-border rounded-lg glass">
+            <h2 className="text-4xl font-headline text-gradient-primary">Waiting for Players...</h2>
             <QRCodeDisplay gameCode={gameCode} />
             <PlayerScoreboard players={playersArray} />
-            <Button size="lg" onClick={() => setShowBoard(true)} disabled={playersArray.length === 0}>
+            <Button size="lg" onClick={() => setShowBoard(true)} disabled={playersArray.length === 0} className="gradient-accent text-background hover:opacity-90 glow-accent border-0">
               {playersArray.length === 0 ? "Waiting for players to join" : "Start Game"}
             </Button>
           </div>
@@ -308,14 +314,14 @@ export default function HostPage() {
               
               {/* Active Clue Display with Timer */}
               {activeClueData && gameData.gameState?.activeClue && (
-                <Card>
+                <Card className="glass-card border-border">
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between">
                       <span className="text-accent">
                         {categories[gameData.gameState.activeClue.categoryIndex!].name} - ${activeClueData.value}
                       </span>
                       {activeClueData.isDailyDouble && (
-                        <Badge className="bg-accent text-accent-foreground">Daily Double</Badge>
+                        <Badge className="gradient-accent text-background border-0">Daily Double</Badge>
                       )}
                     </CardTitle>
                   </CardHeader>
@@ -332,7 +338,7 @@ export default function HostPage() {
                     
                     <div className="flex gap-2">
                       {!revealedAnswer ? (
-                        <Button onClick={handleRevealAnswer} variant="outline" className="flex-1">
+                        <Button onClick={handleRevealAnswer} variant="outline" className="flex-1 border-border hover:bg-secondary">
                           <Eye className="mr-2 h-4 w-4" />
                           Reveal Answer
                         </Button>
@@ -350,7 +356,7 @@ export default function HostPage() {
             <div className="w-full md:w-80 flex-shrink-0 space-y-4">
               <PlayerScoreboard players={playersArray} highlightedPlayerId={gameData.gameState.boardControl || undefined} />
               {gameData.gameState.activeClue && (
-                <Button onClick={handleNoAnswer} variant="outline" className="w-full">
+                <Button onClick={handleNoAnswer} variant="outline" className="w-full border-border hover:bg-secondary">
                   Mark as No Answer
                 </Button>
               )}

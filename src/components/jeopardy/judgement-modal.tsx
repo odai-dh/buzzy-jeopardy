@@ -59,10 +59,10 @@ export function JudgementModal({ gameData, categories, players, onJudgement }: J
 
   return (
     <Dialog open={true}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] glass-card border-border">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl text-primary">{player.name} Buzzed In!</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="font-headline text-2xl text-gradient-primary">{player.name} Buzzed In!</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
             For ${clue.value} in category "{categories[categoryIndex!].name}"
           </DialogDescription>
         </DialogHeader>
@@ -99,10 +99,10 @@ export function JudgementModal({ gameData, categories, players, onJudgement }: J
         </div>
         <DialogFooter className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Button variant="destructive" onClick={() => resetAndJudge(false)}>Incorrect</Button>
-          <Button variant="outline" onClick={handleAskAi} disabled={isLoadingAi}>
+          <Button variant="outline" onClick={handleAskAi} disabled={isLoadingAi} className="border-border hover:bg-secondary">
             <BrainCircuit className="mr-2 h-4 w-4" /> Ask AI
           </Button>
-          <Button variant="default" onClick={() => resetAndJudge(true)}>Correct</Button>
+          <Button className="gradient-cool hover:opacity-90 border-0" onClick={() => resetAndJudge(true)}>Correct</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
