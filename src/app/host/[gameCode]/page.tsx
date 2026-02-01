@@ -161,14 +161,28 @@ export default function HostPage() {
 
     const batch = writeBatch(firestore);
 
-    if (isCorrect || clue.isDailyDouble) {
-      // For Daily Double or correct answers, mark as answered and close
-      const newCategories = JSON.parse(JSON.stringify(categories));
-      newCategories[categoryIndex].clues[clueIndex].answered = true;
-      newCategories[categoryIndex].clues[clueIndex].active = false;
-      gameUpdates.categories = newCategories;
-      gameUpdates['gameState.activeClue'] = null;
+    // Always mark clue as answered and close it after any answer
+    const newCategories = JSON.parse(JSON.stringify(categories));
+    newCategories[categoryIndex].clues[clueIndex].answered = true;
+    newCategories[categoryIndex].clues[clueIndex].active = false;
+    gameUpdates.categories = newCategories;
+    gameUpdates['gameState.activeClue'] = null;
+
+    // Give board control based on answer result
+    if (isCorrect) {
+      // Correct answer: that player picks next
       gameUpdates['gameState.boardControl'] = playerId;
+    } else {
+      // Wrong answer: player with highest score picks next
+      // Calculate scores after this change to find the leader
+      const updatedScores = players?.map(p => ({
+        id: p.id,
+        score: p.id === playerId ? newScore : p.score
+      })) || [];
+      const leader = updatedScores.sort((a, b) => b.score - a.score)[0];
+      if (leader) {
+        gameUpdates['gameState.boardControl'] = leader.id;
+      }
     }
     
     batch.update(playerDocRef, { score: newScore });
@@ -309,7 +323,18 @@ export default function HostPage() {
         ) : (
           <>
             <div className="flex-grow space-y-4">
-              <GameBoard 
+              {/* Turn indicator */}
+              {!gameData.gameState?.activeClue && gameData.gameState.boardControl && (
+                <div className="p-4 rounded-lg bg-accent/20 border-2 border-accent text-center">
+                  <p className="text-lg">
+                    <span className="font-bold text-accent">
+                      {playersArray.find(p => p.id === gameData.gameState.boardControl)?.name || 'Player'}
+                    </span>
+                    <span className="text-muted-foreground">&apos;s turn to pick a clue</span>
+                  </p>
+                </div>
+              )}
+              <GameBoard
                 categories={categories}
                 onSelectClue={handleSelectClue}
                 activeClue={gameData.gameState?.activeClue}
