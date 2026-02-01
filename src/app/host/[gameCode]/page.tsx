@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { doc, collection, writeBatch } from 'firebase/firestore'; 
 import { useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'; 
@@ -27,6 +27,8 @@ export default function HostPage() {
   const [showDailyDouble, setShowDailyDouble] = useState(false);
   const [dailyDoublePlayer, setDailyDoublePlayer] = useState<Player | null>(null);
   const [revealedAnswer, setRevealedAnswer] = useState<string | null>(null);
+  const thinkingMusicRef = useRef<HTMLAudioElement | null>(null);
+  const clappingRef = useRef<HTMLAudioElement | null>(null);
 
   const gameRef = useMemoFirebase(() => firestore ? doc(firestore, `games/${gameCode}`) : null, [firestore, gameCode]);
   const { data: gameData, isLoading: isGameLoading, error: gameError } = useDoc<GameData>(gameRef);
@@ -51,6 +53,31 @@ export default function HostPage() {
     // Filter out invalid categories. An invalid category could be null, or an object without a name.
     return categoriesArray.filter(cat => cat && cat.name && Array.isArray(cat.clues));
   }, [gameData]);
+
+  // Thinking music control
+  useEffect(() => {
+    if (!thinkingMusicRef.current) {
+      thinkingMusicRef.current = new Audio('/jeopardy-thinking-music.mp3');
+      thinkingMusicRef.current.loop = true;
+    }
+
+    const audio = thinkingMusicRef.current;
+    const hasActiveClue = gameData?.gameState?.activeClue !== null;
+    const hasBuzzedPlayer = gameData?.gameState?.buzzedPlayer !== null;
+    const isDailyDouble = showDailyDouble;
+
+    // Play music when clue is active and no one has buzzed (and not Daily Double wager phase)
+    if (hasActiveClue && !hasBuzzedPlayer && !isDailyDouble) {
+      audio.play().catch(() => {}); // Catch autoplay errors
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+
+    return () => {
+      audio.pause();
+    };
+  }, [gameData?.gameState?.activeClue, gameData?.gameState?.buzzedPlayer, showDailyDouble]);
 
   const handleSelectClue = (categoryIndex: number, clueIndex: number) => {
     if (!gameData || !gameRef) return;
@@ -172,6 +199,12 @@ export default function HostPage() {
     if (isCorrect) {
       // Correct answer: that player picks next
       gameUpdates['gameState.boardControl'] = playerId;
+      // Play clapping sound
+      if (!clappingRef.current) {
+        clappingRef.current = new Audio('/clapping.mp3');
+      }
+      clappingRef.current.currentTime = 0;
+      clappingRef.current.play().catch(() => {});
     } else {
       // Wrong answer: player with highest score picks next
       // Calculate scores after this change to find the leader
