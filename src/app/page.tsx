@@ -24,12 +24,17 @@ export default function Home() {
               BuzzyJeopardy
             </span>
           </Link>
-          <Button asChild className="gradient-primary hover:opacity-90 border-0 glow-primary">
-            <Link href="/create">
-              Create Game
-              <ArrowRight className="ml-2 h-4 w-4" />
+          <nav className="flex items-center gap-4">
+            <Link href="/how-to-play" className="text-muted-foreground hover:text-accent transition-colors font-medium">
+              How to Play
             </Link>
-          </Button>
+            <Button asChild className="gradient-primary hover:opacity-90 border-0 glow-primary">
+              <Link href="/create">
+                Create Game
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          </nav>
         </div>
       </header>
 
