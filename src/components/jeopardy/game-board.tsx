@@ -10,9 +10,19 @@ interface GameBoardProps {
   activeClue: { categoryIndex: number | null; clueIndex: number | null; } | null;
 }
 
+const gridColsClass: Record<number, string> = {
+  1: "grid-cols-1 max-w-xs",
+  2: "grid-cols-2 max-w-md",
+  3: "grid-cols-3 max-w-2xl",
+  4: "grid-cols-4 max-w-4xl",
+  5: "grid-cols-5",
+};
+
 export function GameBoard({ categories, onSelectClue, activeClue }: GameBoardProps) {
+  const colsClass = gridColsClass[categories.length] || "grid-cols-5";
+
   return (
-    <div className="grid grid-cols-5 gap-1 p-4 bg-gradient-to-b from-blue-950 to-blue-900 rounded-xl shadow-2xl border-4 border-blue-800">
+    <div className={`grid ${colsClass} gap-1 p-4 bg-gradient-to-b from-blue-950 to-blue-900 rounded-xl shadow-2xl border-4 border-blue-800 mx-auto`}>
       {/* Category Headers */}
       {categories.map((category, catIndex) => (
         <div 

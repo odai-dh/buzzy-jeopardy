@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { toast } from "@/hooks/use-toast";
@@ -29,35 +31,58 @@ const categorySchema = z.object({
 });
 
 const gameSchema = z.object({
-  categories: z.array(categorySchema).length(5, "You must create 5 categories."),
+  categories: z.array(categorySchema).min(1, "You must create at least 1 category.").max(5, "Maximum 5 categories."),
 });
 
 type GameFormValues = z.infer<typeof gameSchema>;
 
 const dollarValues = [200, 400, 600, 800, 1000];
 
+const createEmptyCategory = () => ({
+  name: "",
+  clues: dollarValues.map(() => ({
+    clueText: "",
+    answer: "",
+    isDailyDouble: false,
+  })),
+});
+
 export function CreateGameForm() {
   const router = useRouter();
   const firestore = useFirestore();
+  const [categoryCount, setCategoryCount] = useState(5);
+
   const form = useForm<GameFormValues>({
     resolver: zodResolver(gameSchema),
     defaultValues: {
-      categories: Array.from({ length: 5 }, () => ({
-        name: "",
-        clues: dollarValues.map(() => ({
-          clueText: "",
-          answer: "",
-          isDailyDouble: false,
-        })),
-      })),
+      categories: Array.from({ length: 5 }, createEmptyCategory),
     },
   });
 
-  const { fields } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "categories",
   });
-  
+
+  const handleCategoryCountChange = (value: string) => {
+    const newCount = parseInt(value);
+    const currentCount = fields.length;
+
+    if (newCount > currentCount) {
+      // Add more categories
+      for (let i = currentCount; i < newCount; i++) {
+        append(createEmptyCategory());
+      }
+    } else if (newCount < currentCount) {
+      // Remove extra categories from the end
+      for (let i = currentCount - 1; i >= newCount; i--) {
+        remove(i);
+      }
+    }
+
+    setCategoryCount(newCount);
+  };
+
   const { isSubmitting } = form.formState;
 
   async function onSubmit(data: GameFormValues) {
@@ -108,6 +133,24 @@ export function CreateGameForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <div className="flex items-center gap-4 p-4 rounded-lg bg-secondary/50">
+          <Label htmlFor="category-count" className="text-lg font-medium whitespace-nowrap">
+            Number of Categories:
+          </Label>
+          <Select value={categoryCount.toString()} onValueChange={handleCategoryCountChange}>
+            <SelectTrigger id="category-count" className="w-24">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[1, 2, 3, 4, 5].map((num) => (
+                <SelectItem key={num} value={num.toString()}>
+                  {num}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         <Accordion type="multiple" defaultValue={["category-0"]} className="w-full">
           {fields.map((field, index) => (
             <AccordionItem value={`category-${index}`} key={field.id}>
