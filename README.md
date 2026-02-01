@@ -6,6 +6,24 @@ A fun, real-time multiplayer trivia game inspired by Jeopardy! Perfect for parti
 
 ---
 
+## 📑 Table of Contents
+
+- [Quick Start](#-quick-start-play-in-5-minutes)
+- [Playing on Multiple Devices](#-playing-on-multiple-devices-same-wifi)
+- [How to Play](#-how-to-play)
+- [Features](#-features)
+- [Setup Guide](#️-setup-guide)
+- [Gemini API Key (Free Tier Guide)](#-gemini-api-key-free-tier-guide)
+- [Project Structure](#-project-structure)
+- [Customization](#-customization)
+- [Troubleshooting](#-troubleshooting)
+- [Deployment](#-deployment)
+- [Contributing](#-contributing)
+- [License](#-license)
+- [Credits](#-credits)
+
+---
+
 ## 🎮 Quick Start (Play in 5 Minutes!)
 
 ### Step 1: Install & Run
@@ -146,6 +164,55 @@ This project comes with Firebase pre-configured. If you want to use your own Fir
 1. Create a project at [Firebase Console](https://console.firebase.google.com)
 2. Enable Firestore Database
 3. Update `src/firebase/config.ts` with your credentials
+
+---
+
+## 🔑 Gemini API Key (Free Tier Guide)
+
+### Getting Your Free API Key
+
+1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
+2. Sign in with your Google account
+3. Click **"Create API Key"**
+4. Copy the key and add it to your `.env` file:
+   ```env
+   GOOGLE_GENAI_API_KEY=your_api_key_here
+   ```
+
+### Free Tier Limits
+
+| Limit | Amount |
+|-------|--------|
+| Requests per minute (RPM) | 5 |
+| Requests per day (RPD) | 20 |
+
+### API Usage Per Game
+
+| Feature | API Calls |
+|---------|-----------|
+| Generate AI game (5 categories) | 1 call |
+| Validate player answer | 1 call per answer |
+
+### Maximizing Your Free Tier
+
+**Estimated games per day:**
+
+| Play Style | Games/Day |
+|------------|-----------|
+| Create games only (no AI judging) | ~20 |
+| Full game with AI judging (~15 answers) | ~1 |
+| Mix: Create + some AI judging | ~2-3 |
+
+**Tips to stretch your API usage:**
+
+1. **Use manual judging** - Host can click ✅/❌ instead of "Ask AI"
+2. **Use AI judging only when unsure** - Save API calls for tricky answers
+3. **Create multiple games at once** - Plan ahead before hitting daily limit
+4. **Use custom games** - Manual entry doesn't use any API calls
+
+### Upgrading (Optional)
+
+For higher limits, consider [Google AI pricing](https://ai.google.dev/pricing). The pay-as-you-go tier offers much higher rate limits.
 
 ---
 
