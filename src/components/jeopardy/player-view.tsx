@@ -64,10 +64,22 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
   }, [activeClue, gameData]);
   
   const isMyDailyDouble = useMemo(() => {
-    return activeClue?.isDailyDouble && 
+    return activeClue?.isDailyDouble &&
            gameData?.gameState?.buzzedPlayer?.playerId === playerId &&
            !gameData?.gameState?.buzzedPlayer?.answer;
   }, [activeClue, gameData, playerId]);
+
+  const someoneElseBuzzed = useMemo(() => {
+    const buzzedPlayer = gameData?.gameState?.buzzedPlayer;
+    return activeClue &&
+           !activeClue.isDailyDouble &&
+           buzzedPlayer &&
+           buzzedPlayer.playerId !== playerId;
+  }, [activeClue, gameData, playerId]);
+
+  const isMyTurn = useMemo(() => {
+    return gameData?.gameState?.boardControl === playerId;
+  }, [gameData, playerId]);
 
   const handleBuzz = async () => {
     if (!canBuzz || !playerId || !player || !gameRef) return;
@@ -111,14 +123,27 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
         <div className="absolute bottom-20 left-10 w-64 h-64 bg-accent/20 rounded-full blur-3xl animate-pulse delay-500" />
       </div>
       
-      <header className="relative z-10 flex-shrink-0 flex justify-between items-center pb-4 border-b border-border">
-        <h1 className="text-xl font-bold font-headline">{player.name}</h1>
-        <div className="text-right">
-          <p className="text-sm text-muted-foreground">Score</p>
-          <p className={`text-3xl font-bold font-headline ${player.score < 0 ? 'text-destructive' : 'text-gradient-accent'}`}>
-            ${player.score.toLocaleString()}
-          </p>
+      <header className={`relative z-10 flex-shrink-0 pb-4 border-b-2 ${isMyTurn ? 'border-accent' : 'border-border'}`}>
+        <div className="flex justify-between items-center">
+          <h1 className="text-xl font-bold font-headline">{player.name}</h1>
+          <div className="text-right">
+            <p className="text-sm text-muted-foreground">Score</p>
+            <p className={`text-3xl font-bold font-headline ${player.score < 0 ? 'text-destructive' : 'text-gradient-accent'}`}>
+              ${player.score.toLocaleString()}
+            </p>
+          </div>
         </div>
+        {isMyTurn && !activeClue && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-2 text-center"
+          >
+            <span className="px-3 py-1 rounded-full text-sm font-bold bg-accent text-background">
+              Your turn to pick!
+            </span>
+          </motion.div>
+        )}
       </header>
 
       <main className="relative z-10 flex-grow flex items-center justify-center">
@@ -137,8 +162,13 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
                   )}
                 </CardHeader>
                 <CardContent>
+                  {activeClue?.isDailyDouble && gameData?.gameState?.buzzedPlayer?.wager && (
+                    <p className="text-xl md:text-2xl font-body leading-relaxed text-center mb-4 p-3 bg-secondary/50 rounded-lg">
+                      {activeClue.clueText}
+                    </p>
+                  )}
                   <form onSubmit={handleAnswerSubmit} className="space-y-4">
-                    <Input 
+                    <Input
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
                       placeholder="Your answer..."
@@ -153,29 +183,52 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
                 </CardContent>
               </Card>
             </motion.div>
+          ) : someoneElseBuzzed ? (
+            <motion.div key="someone-buzzed" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="w-full max-w-lg">
+              <Card className="shadow-2xl text-center glass-card border-2 border-accent glow-accent">
+                <CardHeader>
+                  <CardTitle className="font-headline text-gradient-accent text-2xl">
+                    {gameData?.gameState?.buzzedPlayer?.playerName} buzzed in!
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <p className="text-xl text-muted-foreground">Waiting for their answer...</p>
+                </CardContent>
+              </Card>
+            </motion.div>
           ) : activeClue ? (
             <motion.div key="clue" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="w-full max-w-lg">
               <Card className="shadow-2xl text-center glass-card border-2 border-primary glow-primary">
                 <CardHeader>
                   <CardTitle className="font-headline gradient-primary text-primary-foreground p-2 rounded-t-md">
-                    {activeClue.categoryName.toUpperCase()} - ${activeClue.value}
+                    {activeClue.isDailyDouble && !gameData?.gameState?.buzzedPlayer?.wager
+                      ? "DAILY DOUBLE!"
+                      : `${activeClue.categoryName.toUpperCase()} - $${activeClue.value}`}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
-                  <p className="text-2xl md:text-3xl font-body leading-relaxed">{activeClue.clueText}</p>
-                  {activeClue.isDailyDouble && (
-                    <p className="mt-4 text-lg text-muted-foreground">
-                      {gameData?.gameState?.boardControl === playerId 
+                  {activeClue.isDailyDouble && !gameData?.gameState?.buzzedPlayer?.wager ? (
+                    <p className="text-xl text-muted-foreground">
+                      {gameData?.gameState?.boardControl === playerId
                         ? "Host is collecting your wager..."
                         : "This is another player's Daily Double"}
                     </p>
+                  ) : (
+                    <p className="text-2xl md:text-3xl font-body leading-relaxed">{activeClue.clueText}</p>
                   )}
                 </CardContent>
               </Card>
             </motion.div>
           ) : (
-             <motion.div key="waiting" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p className="text-2xl text-muted-foreground animate-pulse">Waiting for host to select a clue...</p>
+             <motion.div key="waiting" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-center">
+              {isMyTurn ? (
+                <div className="space-y-2">
+                  <p className="text-3xl font-headline text-gradient-accent">Your turn!</p>
+                  <p className="text-lg text-muted-foreground">Pick a clue from the board</p>
+                </div>
+              ) : (
+                <p className="text-2xl text-muted-foreground animate-pulse">Waiting for next clue...</p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
