@@ -74,11 +74,21 @@ export function CreateGameAIForm() {
       // Then create the game
       const gameCode = generateGameCode();
       const gameRef = doc(firestore, `games/${gameCode}`);
-      
+
+      // Add active/answered fields to each clue
+      const categoriesForGame = categoriesWithClues.map(category => ({
+        ...category,
+        clues: category.clues.map(clue => ({
+          ...clue,
+          active: true,
+          answered: false,
+        })),
+      }));
+
       const gameData: GameData = {
         id: gameCode,
         code: gameCode,
-        categories: categoriesWithClues,
+        categories: categoriesForGame,
         gameState: {
           activeClue: null,
           buzzedPlayer: null,
