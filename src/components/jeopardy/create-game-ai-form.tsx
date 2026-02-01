@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { doc } from "firebase/firestore";
 import { useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { generateGameCode } from "@/lib/utils";
-import { generateCategoryCluesAction } from "@/app/actions";
+import { generateGameCategoriesAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
@@ -31,7 +31,6 @@ export function CreateGameAIForm() {
   const firestore = useFirestore();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedClues, setGeneratedClues] = useState<any[]>([]);
-  const [currentGeneratingIndex, setCurrentGeneratingIndex] = useState<number | null>(null);
   
   const form = useForm<AIGameFormValues>({
     resolver: zodResolver(aiGameSchema),
@@ -45,23 +44,15 @@ export function CreateGameAIForm() {
   async function generateAllClues(categories: { name: string }[]) {
     setIsGenerating(true);
     setGeneratedClues([]);
-    const allClues: any[] = [];
 
     try {
-      for (let i = 0; i < categories.length; i++) {
-        setCurrentGeneratingIndex(i);
-        const result = await generateCategoryCluesAction({
-          categoryName: categories[i].name,
-        });
-        allClues.push({
-          name: categories[i].name,
-          clues: result.clues,
-        });
-        setGeneratedClues([...allClues]); // Update UI progressively
-      }
-      
-      setCurrentGeneratingIndex(null);
-      return allClues;
+      // Single API call for all categories (instead of 5 separate calls)
+      const result = await generateGameCategoriesAction({
+        categoryNames: categories.map(c => c.name),
+      });
+
+      setGeneratedClues(result.categories);
+      return result.categories;
     } catch (error) {
       console.error("Error generating clues:", error);
       toast({
@@ -69,8 +60,6 @@ export function CreateGameAIForm() {
         title: "Generation Failed",
         description: "Failed to generate clues with AI. Please try again.",
       });
-      setIsGenerating(false);
-      setCurrentGeneratingIndex(null);
       throw error;
     } finally {
       setIsGenerating(false);
@@ -149,12 +138,6 @@ export function CreateGameAIForm() {
                       ✓ Generated {generatedClues[index].clues.length} clues
                     </FormDescription>
                   )}
-                  {currentGeneratingIndex === index && (
-                    <FormDescription className="flex items-center gap-2 text-accent">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Generating clues...
-                    </FormDescription>
-                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -167,7 +150,7 @@ export function CreateGameAIForm() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">Preview Generated Clues</h3>
-              {!isGenerating && generatedClues.length === 5 && (
+              {!isGenerating && generatedClues.length > 0 && (
                 <Button
                   type="button"
                   variant="outline"
