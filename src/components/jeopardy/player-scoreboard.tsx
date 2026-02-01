@@ -34,10 +34,15 @@ export function PlayerScoreboard({ players, highlightedPlayerId }: PlayerScorebo
                   <Avatar className="border-2 border-primary">
                     <AvatarFallback className="gradient-primary text-white">{player.name.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{player.name}</span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{player.name}</span>
+                      {highlightedPlayerId === player.id && (
+                        <Crown className="w-4 h-4 text-accent" />
+                      )}
+                    </div>
                     {highlightedPlayerId === player.id && (
-                      <Crown className="w-4 h-4 text-accent" />
+                      <span className="text-xs text-accent font-semibold">Picks next</span>
                     )}
                   </div>
                 </div>
