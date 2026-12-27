@@ -5,17 +5,17 @@ import { useParams, useRouter } from 'next/navigation';
 import { doc, collection, writeBatch } from 'firebase/firestore'; 
 import { useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'; 
 import type { GameData, Player, Category } from '@/lib/types';
-import { Loader2, Eye } from 'lucide-react';
-import { GameBoard } from '@/components/jeopardy/game-board';
+import Link from 'next/link';
+import { ClueScreen, ClueText, GameBoard } from '@/components/jeopardy/game-board';
 import { PlayerScoreboard } from '@/components/jeopardy/player-scoreboard';
 import { QRCodeDisplay } from '@/components/jeopardy/qr-code-display';
+import { ScreenMessage } from '@/components/jeopardy/screen-message';
+import { Wordmark } from '@/components/site-header';
 import { Button } from '@/components/ui/button';
 import { JudgementModal } from '@/components/jeopardy/judgement-modal';
 import { DailyDoubleModal } from '@/components/jeopardy/daily-double-modal';
 import { GameResults } from '@/components/jeopardy/game-results';
 import { AnswerTimer } from '@/components/jeopardy/answer-timer';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 
 
 export default function HostPage() {
@@ -306,131 +306,134 @@ export default function HostPage() {
   const error = gameError || playersError;
 
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen gradient-game-bg"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>;
+    return <ScreenMessage>Setting up the board</ScreenMessage>;
   }
 
   if (error) {
-    return <div className="flex items-center justify-center min-h-screen gradient-game-bg text-destructive text-xl">{error.message}</div>;
+    return <ScreenMessage>{error.message}</ScreenMessage>;
   }
 
   if (!gameData) {
-    return <div className="flex items-center justify-center min-h-screen gradient-game-bg text-muted-foreground text-xl">Game not found. Please check the game code.</div>;
+    return (
+      <ScreenMessage
+        action={
+          <Button asChild variant="stage" size="lg">
+            <Link href="/create">Host a new game</Link>
+          </Button>
+        }
+      >
+        There is no game with the code {gameCode}
+      </ScreenMessage>
+    );
   }
-  
+
   const playersArray = players || [];
-  const activeClueData = gameData.gameState?.activeClue 
-    ? categories[gameData.gameState.activeClue.categoryIndex!]?.clues[gameData.gameState.activeClue.clueIndex!]
-    : null;
+  const { activeClue, buzzedPlayer, boardControl, timerStartedAt, timerDuration, gameEnded } = gameData.gameState;
+  const activeCategory = activeClue ? categories[activeClue.categoryIndex!] : null;
+  const activeClueData = activeCategory?.clues[activeClue!.clueIndex!] ?? null;
 
   // Show game results if ended
-  if (gameData.gameState?.gameEnded) {
+  if (gameEnded) {
     return <GameResults players={playersArray} onNewGame={() => router.push('/create')} />;
   }
 
-  return (
-    <div className="min-h-screen gradient-game-bg text-foreground">
-      {/* Background effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-[hsl(var(--game-blue))]/10 rounded-full blur-3xl animate-pulse delay-700" />
-      </div>
-
-      <header className="relative z-10 p-4 gradient-primary shadow-lg glow-primary">
-        <div className="flex items-center justify-center gap-3">
-          <img src="/favicon_io/android-chrome-192x192.png" alt="BuzzyJeopardy" className="w-10 h-10" />
-          <h1 className="text-3xl font-headline text-center text-white">BuzzyJeopardy Host</h1>
-        </div>
-        <p className="text-center text-white/80">Game Code: <span className="font-bold text-accent">{gameCode}</span></p>
-      </header>
-      
-      <main className="relative z-10 flex flex-col md:flex-row p-4 gap-4">
-        {!showBoard ? (
-          <div className="w-full flex flex-col items-center justify-center gap-8 text-center p-8 border-2 border-dashed border-border rounded-lg glass">
-            <h2 className="text-4xl font-headline text-gradient-primary">Waiting for Players...</h2>
-            <QRCodeDisplay gameCode={gameCode} />
-            <PlayerScoreboard players={playersArray} />
-            <Button size="lg" onClick={() => setShowBoard(true)} disabled={playersArray.length === 0} className="gradient-accent text-background hover:opacity-90 glow-accent border-0">
-              {playersArray.length === 0 ? "Waiting for players to join" : "Start Game"}
+  if (!showBoard) {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <header className="px-4 py-3 md:px-8">
+          <Wordmark />
+        </header>
+        <main className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col justify-center gap-10 px-4 pb-8 md:px-8">
+          <QRCodeDisplay gameCode={gameCode} />
+          <section aria-label="Players" className="flex flex-col gap-6 border-t-4 border-ink pt-6 lg:flex-row lg:items-center lg:justify-between">
+            {playersArray.length === 0 ? (
+              <p className="text-2xl">Names show up here as people join.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-3">
+                {playersArray.map((player) => (
+                  <li key={player.id} className="border-4 border-ink bg-white px-4 py-1 font-hand text-4xl">
+                    {player.name}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button
+              size="lg"
+              onClick={() => setShowBoard(true)}
+              disabled={playersArray.length === 0}
+              className="h-16 shrink-0 px-10 text-2xl"
+            >
+              Start the game
             </Button>
-          </div>
-        ) : (
-          <>
-            <div className="flex-grow space-y-4">
-              {/* Turn indicator */}
-              {!gameData.gameState?.activeClue && gameData.gameState.boardControl && (
-                <div className="p-4 rounded-lg bg-accent/20 border-2 border-accent text-center">
-                  <p className="text-lg">
-                    <span className="font-bold text-accent">
-                      {playersArray.find(p => p.id === gameData.gameState.boardControl)?.name || 'Player'}
-                    </span>
-                    <span className="text-muted-foreground">&apos;s turn to pick a clue</span>
-                  </p>
-                </div>
-              )}
-              <GameBoard
-                categories={categories}
-                onSelectClue={handleSelectClue}
-                activeClue={gameData.gameState?.activeClue}
-              />
-              
-              {/* Active Clue Display with Timer */}
-              {activeClueData && gameData.gameState?.activeClue && (
-                <Card className="glass-card border-border">
-                  <CardHeader>
-                    <CardTitle className="flex items-center justify-between">
-                      <span className="text-accent">
-                        {categories[gameData.gameState.activeClue.categoryIndex!].name} - ${activeClueData.value}
-                      </span>
-                      {activeClueData.isDailyDouble && (
-                        <Badge className="gradient-accent text-background border-0">Daily Double</Badge>
-                      )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <p className="text-2xl font-body">{activeClueData.clueText}</p>
-                    
-                    {gameData.gameState.timerStartedAt && !gameData.gameState.buzzedPlayer?.answer && (
-                      <AnswerTimer
-                        startTime={gameData.gameState.timerStartedAt}
-                        duration={gameData.gameState.timerDuration || 30}
-                        onTimeUp={handleTimeUp}
-                      />
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="lights-down flex h-dvh flex-col gap-2 p-2 md:gap-3 md:p-4">
+      <header className="flex items-center justify-between gap-4 px-1.5 md:px-3">
+        <Wordmark className="text-2xl md:text-3xl" />
+        <div className="flex items-center gap-4">
+          <p className="text-muted-foreground">
+            <span className="hidden sm:inline">Join with </span>
+            <span className="font-bold text-foreground">{gameCode}</span>
+          </p>
+          <Button onClick={handleEndGame} variant="outline" size="sm">
+            End game
+          </Button>
+        </div>
+      </header>
+
+      <main className="min-h-0 flex-1">
+        <GameBoard categories={categories} onSelectClue={handleSelectClue} className="h-full p-0 md:p-0">
+          {activeClue && activeCategory && activeClueData ? (
+            <ClueScreen
+              categoryIndex={activeClue.categoryIndex!}
+              clueIndex={activeClue.clueIndex!}
+              categoryCount={categories.length}
+              heading={
+                activeClueData.isDailyDouble && buzzedPlayer?.wager
+                  ? `${activeCategory.name}, Daily Double for $${buzzedPlayer.wager.toLocaleString('en-US')}`
+                  : `${activeCategory.name} for $${activeClueData.value}`
+              }
+              footer={
+                <div className="space-y-3 md:space-y-5">
+                  {timerStartedAt && !buzzedPlayer?.answer && !(revealedAnswer && !buzzedPlayer) && (
+                    <AnswerTimer startTime={timerStartedAt} duration={timerDuration || 30} onTimeUp={handleTimeUp} />
+                  )}
+                  <div className="flex justify-center gap-3">
+                    {!revealedAnswer && (
+                      <Button onClick={handleRevealAnswer} variant="outline">
+                        Reveal answer
+                      </Button>
                     )}
-                    
-                    <div className="flex gap-2">
-                      {!revealedAnswer ? (
-                        <Button onClick={handleRevealAnswer} variant="outline" className="flex-1 border-border hover:bg-secondary">
-                          <Eye className="mr-2 h-4 w-4" />
-                          Reveal Answer
-                        </Button>
-                      ) : (
-                        <div className="flex-1 p-4 bg-accent/10 border-2 border-accent rounded-lg">
-                          <p className="text-sm text-muted-foreground">Correct Answer:</p>
-                          <p className="text-xl font-bold text-accent">{revealedAnswer}</p>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+                    <Button onClick={handleNoAnswer} variant={revealedAnswer ? 'stage' : 'outline'}>
+                      {revealedAnswer ? 'Back to the board' : 'Nobody knows'}
+                    </Button>
+                  </div>
+                </div>
+              }
+            >
+              {/* The wager comes first on a Daily Double, so keep the clue hidden until then. */}
+              {!showDailyDouble && <ClueText>{activeClueData.clueText}</ClueText>}
+              {revealedAnswer && (
+                <p className="font-clue text-3xl font-semibold text-value md:text-5xl">{revealedAnswer}</p>
               )}
-            </div>
-            <div className="w-full md:w-80 flex-shrink-0 space-y-4">
-              <PlayerScoreboard players={playersArray} highlightedPlayerId={gameData.gameState.boardControl || undefined} />
-              {gameData.gameState.activeClue && (
-                <Button onClick={handleNoAnswer} variant="outline" className="w-full border-border hover:bg-secondary">
-                  Mark as No Answer
-                </Button>
-              )}
-              <Button onClick={handleEndGame} variant="destructive" className="w-full">
-                End Game
-              </Button>
-            </div>
-          </>
-        )}
+            </ClueScreen>
+          ) : null}
+        </GameBoard>
       </main>
 
+      <PlayerScoreboard
+        players={playersArray}
+        highlightedPlayerId={boardControl || undefined}
+        buzzedPlayerId={buzzedPlayer?.playerId || undefined}
+      />
+
       {/* Modals */}
-      {gameData.gameState?.buzzedPlayer?.answer && (
+      {buzzedPlayer?.answer && (
         <JudgementModal
           gameData={gameData}
           categories={categories}
@@ -438,7 +441,7 @@ export default function HostPage() {
           onJudgement={handleJudgement}
         />
       )}
-      
+
       {showDailyDouble && dailyDoublePlayer && (
         <DailyDoubleModal
           isOpen={showDailyDouble}

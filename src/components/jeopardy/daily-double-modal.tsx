@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatScore } from '@/lib/utils';
 
 interface DailyDoubleModalProps {
   isOpen: boolean;
@@ -43,55 +44,44 @@ export function DailyDoubleModal({
 
   return (
     <Dialog open={isOpen}>
-      <DialogContent className="sm:max-w-md glass-card border-border" hideClose>
-        <DialogHeader>
-          <DialogTitle className="text-center text-3xl font-headline text-gradient-accent">
-            DAILY DOUBLE!
+      <DialogContent className="border-4 bg-stage sm:max-w-xl" hideClose>
+        <DialogHeader className="space-y-0 text-left sm:text-left">
+          <DialogTitle className="font-headline text-7xl font-black uppercase leading-[0.85] md:text-8xl">
+            Daily Double
           </DialogTitle>
-          <DialogDescription className="text-center text-lg text-muted-foreground">
-            {playerName}, make your wager!
+          <DialogDescription className="pt-3 text-xl text-ink">
+            {playerName} has {formatScore(playerScore)}. How much are you betting?
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="wager" className="text-base">
-              Your Score: <span className="font-bold text-accent">${playerScore.toLocaleString()}</span>
-            </Label>
-            <Label htmlFor="wager" className="text-sm text-muted-foreground">
-              Wager Amount (${minWager} - ${maxWager.toLocaleString()})
+              Bet between ${minWager} and ${maxWager.toLocaleString('en-US')}
             </Label>
             <Input
               id="wager"
               type="number"
+              inputMode="numeric"
               min={minWager}
               max={maxWager}
               value={wager}
               onChange={(e) => setWager(e.target.value)}
-              placeholder={`Enter wager...`}
-              className="text-2xl text-center font-bold bg-secondary border-border"
+              aria-invalid={!isValid && wager !== ''}
+              className="h-20 font-headline text-6xl font-black"
               autoFocus
             />
             {!isValid && wager && (
-              <p className="text-sm text-destructive">
-                Wager must be between ${minWager} and ${maxWager.toLocaleString()}
+              <p role="alert" className="font-bold text-destructive">
+                That is outside the limit.
               </p>
             )}
           </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1 border-border hover:bg-secondary"
-              onClick={() => setWager(Math.min(playerScore, maxWager).toString())}
-            >
-              All In (${Math.min(playerScore, maxWager).toLocaleString()})
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" size="lg" onClick={() => setWager(maxWager.toString())}>
+              All in, ${maxWager.toLocaleString('en-US')}
             </Button>
-            <Button
-              type="submit"
-              className="flex-1 gradient-accent text-background hover:opacity-90 border-0"
-              disabled={!isValid}
-            >
-              Lock In Wager
+            <Button type="submit" size="lg" className="flex-1" disabled={!isValid}>
+              Place bet
             </Button>
           </div>
         </form>

@@ -244,13 +244,15 @@ src/
 
 ### Change Colors
 
-Edit `src/app/globals.css` - look for CSS variables:
+Edit the CSS variables at the top of `src/app/globals.css`:
 
 ```css
 :root {
-  --primary: 270 80% 60%;      /* Purple */
-  --accent: 45 100% 55%;       /* Yellow/Gold */
-  --background: 250 25% 8%;    /* Dark background */
+  --stage: 45 100% 54%;    /* Yellow studio backdrop */
+  --ink: 232 40% 8%;       /* Board frame and text */
+  --tile: 229 80% 46%;     /* Blue board squares */
+  --value: 47 100% 60%;    /* Dollar values on the squares */
+  --buzzer: 4 82% 48%;     /* The red buzzer */
 }
 ```
 

@@ -1,11 +1,21 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Besley, Caveat_Brush, Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 
+const headline = Sofia_Sans_Extra_Condensed({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['800', '900'],
+  variable: '--font-headline',
+});
+const body = Sofia_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-body' });
+const clue = Besley({ subsets: ['latin', 'latin-ext'], variable: '--font-clue' });
+const hand = Caveat_Brush({ subsets: ['latin', 'latin-ext'], weight: '400', variable: '--font-hand' });
+
 export const metadata: Metadata = {
   title: 'BuzzyJeopardy',
-  description: 'Create and play trivia games in real-time.',
+  description: 'Put a quiz board on the TV and use your phones as buzzers.',
   icons: {
     icon: [
       { url: '/favicon_io/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
@@ -15,18 +25,21 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: '#ffc414',
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet" />
-      </head>
+    <html
+      lang="en"
+      className={`${headline.variable} ${body.variable} ${clue.variable} ${hand.variable}`}
+      suppressHydrationWarning
+    >
       <body className="font-body antialiased" suppressHydrationWarning>
         <FirebaseClientProvider>
           {children}

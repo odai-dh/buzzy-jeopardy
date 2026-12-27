@@ -3,8 +3,6 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, CheckCircle, XCircle, BrainCircuit } from 'lucide-react';
 import type { GameData, Player, ValidatePlayerAnswerOutput, Category } from '@/lib/types';
 import { validatePlayerAnswerAction } from '@/app/actions';
 
@@ -57,52 +55,46 @@ export function JudgementModal({ gameData, categories, players, onJudgement }: J
     onJudgement(isCorrect);
   }
 
+  const stake = gameData.gameState.buzzedPlayer.wager || clue.value;
+
   return (
     <Dialog open={true}>
-      <DialogContent className="sm:max-w-[425px] glass-card border-border">
-        <DialogHeader>
-          <DialogTitle className="font-headline text-2xl text-gradient-primary">{player.name} Buzzed In!</DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            For ${clue.value} in category "{categories[categoryIndex!].name}"
+      <DialogContent hideClose className="border-4 bg-white sm:max-w-2xl">
+        <DialogHeader className="space-y-1 text-left sm:text-left">
+          <DialogTitle className="font-hand text-4xl font-normal leading-tight">{player.name} says</DialogTitle>
+          <DialogDescription className="sr-only">
+            Decide if the answer is right, for ${stake} in {categories[categoryIndex!].name}
           </DialogDescription>
+          <p className="font-clue text-3xl font-semibold leading-tight [overflow-wrap:anywhere] md:text-4xl">{playerAnswer}</p>
         </DialogHeader>
-        <div className="py-4 space-y-4">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">Player's Answer:</p>
-            <p className="text-lg font-semibold">"{playerAnswer}"</p>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">Correct Answer:</p>
-            <p className="text-lg font-semibold">"{clue.answer}"</p>
-          </div>
+        <div className="border-t-2 border-ink pt-3">
+          <p>The answer on the card</p>
+          <p className="font-clue text-2xl font-semibold leading-tight">{clue.answer}</p>
+        </div>
 
-          {isLoadingAi && (
-            <div className="flex items-center justify-center p-4">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <p className="ml-2">AI is thinking...</p>
+        <div aria-live="polite">
+          {isLoadingAi && <p>Checking the answer</p>}
+          {aiResult && (
+            <div className="bg-secondary p-4">
+              <p className="font-bold">
+                {aiResult.isCorrect ? 'The AI would accept this' : 'The AI would not accept this'}
+                {aiResult.isPhrasedAsQuestion ? '' : ', and it was not phrased as a question'}
+              </p>
+              <p>{aiResult.feedback}</p>
             </div>
           )}
-
-          {aiResult && (
-             <Alert variant={aiResult.isCorrect ? "default" : "destructive"} className="bg-muted/50">
-                <div className="flex items-center gap-2">
-                    {aiResult.isCorrect ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
-                    <AlertTitle>AI Suggestion</AlertTitle>
-                </div>
-              <AlertDescription className="pl-6">
-                <p><strong>Correctness:</strong> {aiResult.isCorrect ? 'Correct' : 'Incorrect'}</p>
-                <p><strong>Is Question:</strong> {aiResult.isPhrasedAsQuestion ? 'Yes' : 'No'}</p>
-                <p><strong>Feedback:</strong> {aiResult.feedback}</p>
-              </AlertDescription>
-            </Alert>
-          )}
         </div>
-        <DialogFooter className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <Button variant="destructive" onClick={() => resetAndJudge(false)}>Incorrect</Button>
-          <Button variant="outline" onClick={handleAskAi} disabled={isLoadingAi} className="border-border hover:bg-secondary">
-            <BrainCircuit className="mr-2 h-4 w-4" /> Ask AI
+
+        <DialogFooter className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:space-x-0">
+          <Button size="lg" variant="tile" onClick={() => resetAndJudge(true)}>
+            Correct, +${stake.toLocaleString('en-US')}
           </Button>
-          <Button className="gradient-cool hover:opacity-90 border-0" onClick={() => resetAndJudge(true)}>Correct</Button>
+          <Button size="lg" variant="destructive" onClick={() => resetAndJudge(false)}>
+            Wrong, −${stake.toLocaleString('en-US')}
+          </Button>
+          <Button variant="ghost" onClick={handleAskAi} disabled={isLoadingAi} className="col-span-2">
+            Not sure? Ask the AI
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

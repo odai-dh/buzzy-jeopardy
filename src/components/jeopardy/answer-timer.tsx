@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Progress } from '@/components/ui/progress';
-import { Clock } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface AnswerTimerProps {
   startTime: number | null;
@@ -10,6 +9,10 @@ interface AnswerTimerProps {
   onTimeUp?: () => void;
 }
 
+const LIGHTS = 15;
+const MIDDLE = (LIGHTS - 1) / 2;
+
+/** A row of lights that go out from the ends towards the middle. */
 export function AnswerTimer({ startTime, duration, onTimeUp }: AnswerTimerProps) {
   const [timeLeft, setTimeLeft] = useState(duration);
 
@@ -21,10 +24,10 @@ export function AnswerTimer({ startTime, duration, onTimeUp }: AnswerTimerProps)
 
     const interval = setInterval(() => {
       const elapsed = (Date.now() - startTime) / 1000;
-      const remaining = Math.max(0, duration - elapsed);
-      
+      const remaining = Math.min(duration, Math.max(0, duration - elapsed));
+
       setTimeLeft(remaining);
-      
+
       if (remaining === 0) {
         onTimeUp?.();
       }
@@ -35,25 +38,25 @@ export function AnswerTimer({ startTime, duration, onTimeUp }: AnswerTimerProps)
 
   if (!startTime) return null;
 
-  const percentage = (timeLeft / duration) * 100;
-  const isLow = percentage < 30;
-  const isCritical = percentage < 10;
+  const litFromMiddle = (timeLeft / duration) * (MIDDLE + 1);
+  const isLow = timeLeft / duration < 0.3;
 
   return (
-    <div className={`space-y-2 p-4 rounded-lg border-2 ${isCritical ? 'border-destructive bg-destructive/10' : isLow ? 'border-orange-500 bg-orange-500/10' : 'border-primary bg-primary/10'}`}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Clock className={`w-5 h-5 ${isCritical ? 'text-destructive' : isLow ? 'text-orange-500' : 'text-primary'}`} />
-          <span className="font-bold">Time Remaining</span>
-        </div>
-        <span className={`text-2xl font-bold font-mono ${isCritical ? 'text-destructive' : isLow ? 'text-orange-500' : 'text-primary'}`}>
-          {timeLeft.toFixed(1)}s
-        </span>
+    <div role="timer" className="flex items-center gap-3 md:gap-5">
+      <div aria-hidden className="flex flex-1 gap-1 md:gap-2">
+        {Array.from({ length: LIGHTS }).map((_, index) => {
+          const isLit = Math.abs(index - MIDDLE) < litFromMiddle;
+          return (
+            <span
+              key={index}
+              className={cn('h-3 flex-1 md:h-5', isLit ? (isLow ? 'bg-buzzer' : 'bg-stage') : 'bg-ink')}
+            />
+          );
+        })}
       </div>
-      <Progress 
-        value={percentage} 
-        className={`h-3 ${isCritical ? '[&>div]:bg-destructive' : isLow ? '[&>div]:bg-orange-500' : '[&>div]:bg-primary'}`}
-      />
+      <span className="w-[2ch] text-right font-headline text-3xl font-black leading-none tabular-nums md:text-5xl">
+        {Math.ceil(timeLeft)}
+      </span>
     </div>
   );
 }

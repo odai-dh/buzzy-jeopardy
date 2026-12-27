@@ -13,3 +13,7 @@ export function generateGameCode(length = 6) {
   }
   return result;
 }
+
+export function formatScore(score: number) {
+  return `${score < 0 ? '-' : ''}$${Math.abs(score).toLocaleString('en-US')}`;
+}

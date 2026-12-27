@@ -7,11 +7,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { collection, getDoc, doc } from "firebase/firestore";
 import { useFirestore, addDocumentNonBlocking } from "@/firebase";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { JoinByCode } from "@/components/jeopardy/join-by-code";
+import { cn } from "@/lib/utils";
 import type { Player } from "@/lib/types";
 
 const joinSchema = z.object({
@@ -46,7 +45,7 @@ export function JoinGameForm() {
         toast({
           variant: "destructive",
           title: "Game not found",
-          description: "The game code you entered is invalid. Please check and try again.",
+          description: `Nothing is running with the code ${gameCode}. Check it against the TV.`,
         });
         return;
       }
@@ -65,56 +64,56 @@ export function JoinGameForm() {
 
       localStorage.setItem(`jeopardy-player-${gameCode}`, newPlayerRef.id);
       
-      toast({
-        title: `Welcome, ${data.name}!`,
-        description: "You have successfully joined the game.",
-      });
-
       router.push(`/play/${gameCode}`);
     } catch (error) {
       console.error("Error joining game:", error);
       toast({
         variant: "destructive",
-        title: "Uh oh! Something went wrong.",
-        description: "Could not join the game. Please check the game code and try again.",
+        title: "Could not join",
+        description: "Check your connection and try again.",
       });
     }
   }
 
   if (!gameCode) {
     return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
-        <AlertDescription>
-          No game code provided. Please scan the QR code again or use a valid join link.
-        </AlertDescription>
-      </Alert>
+      <div className="space-y-6">
+        <h1 className="font-headline text-7xl font-black uppercase leading-[0.85]">Join a game</h1>
+        <p className="text-lg">Type the six characters from the TV, or point your camera at the QR code there.</p>
+        <JoinByCode />
+      </div>
     );
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <h1 className="font-headline text-7xl font-black uppercase leading-[0.85]">Take a seat</h1>
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Your Name</FormLabel>
-              <FormControl>
-                <Input placeholder="Alex Trebek" {...field} className="bg-secondary border-border" />
-              </FormControl>
-              <FormMessage />
+            <FormItem className="space-y-3">
+              <FormLabel className="text-lg">Write your name on the desk</FormLabel>
+              {/* The same desk the player gets on the TV */}
+              <div className="border-4 border-ink bg-ink focus-within:ring-4 focus-within:ring-tile">
+                <p aria-hidden className="bg-tile py-2 text-center font-headline text-6xl font-black leading-none text-white">$0</p>
+                <FormControl>
+                  <input
+                    {...field}
+                    autoComplete="given-name"
+                    autoFocus
+                    maxLength={20}
+                    className={cn("h-24 w-full bg-white px-3 text-center font-hand text-ink outline-none", field.value.length > 11 ? "text-4xl" : "text-6xl")}
+                  />
+                </FormControl>
+              </div>
+              <FormMessage className="text-base font-bold" />
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full gradient-primary hover:opacity-90 glow-primary border-0" size="lg" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            "Join Game"
-          )}
+        <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+          {isSubmitting ? "Joining" : `Join game ${gameCode}`}
         </Button>
       </form>
     </Form>
