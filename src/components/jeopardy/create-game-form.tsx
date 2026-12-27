@@ -5,8 +5,8 @@ import { useForm, useFieldArray, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { doc } from "firebase/firestore";
-import { useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { doc, setDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 import { cn, generateGameCode } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { toast } from "@/hooks/use-toast";
+import { toast, useToast } from "@/hooks/use-toast";
 import type { GameData } from "@/lib/types";
 
 const clueSchema = z.object({
@@ -49,6 +49,7 @@ const createEmptyCategory = () => ({
 export function CreateGameForm() {
   const router = useRouter();
   const firestore = useFirestore();
+  const { dismiss } = useToast();
   const [categoryCount, setCategoryCount] = useState(5);
   const [selected, setSelected] = useState({ category: 0, clue: 0 });
 
@@ -87,6 +88,7 @@ export function CreateGameForm() {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(data: GameFormValues) {
+    dismiss();
     try {
       const gameCode = generateGameCode();
       const gameRef = doc(firestore, `games/${gameCode}`);
@@ -113,7 +115,8 @@ export function CreateGameForm() {
         }
       };
 
-      setDocumentNonBlocking(gameRef, gameData, {});
+      // Wait for the save, or the host screen can look for the game before it exists
+      await setDoc(gameRef, gameData);
 
       router.push(`/host/${gameCode}`);
     } catch (error) {

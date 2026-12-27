@@ -5,8 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { doc } from "firebase/firestore";
-import { useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { doc, setDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 import { cn, generateGameCode } from "@/lib/utils";
 import { generateGameCategoriesAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -65,9 +65,11 @@ export function CreateGameAIForm() {
   }
 
   async function onSubmit(data: AIGameFormValues) {
+    let hasClues = false;
     try {
       // First, generate all the clues
       const categoriesWithClues = await generateAllClues(data.categories);
+      hasClues = true;
 
       // Then create the game
       const gameCode = generateGameCode();
@@ -97,12 +99,20 @@ export function CreateGameAIForm() {
         }
       };
 
-      setDocumentNonBlocking(gameRef, gameData, {});
+      // Wait for the save, or the host screen can look for the game before it exists
+      await setDoc(gameRef, gameData);
 
       router.push(`/host/${gameCode}`);
     } catch (error) {
-      // generateAllClues has already told the host what went wrong
       console.error("Error creating AI game:", error);
+      // A failed generation has already shown its own message
+      if (hasClues) {
+        toast({
+          variant: "destructive",
+          title: "The game was not created",
+          description: "Check your connection and try again.",
+        });
+      }
     }
   }
 
