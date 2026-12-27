@@ -4,50 +4,60 @@
 
 @layer base {
   :root {
-    /* Fun Gaming Theme - Dark Mode by default */
-    --background: 250 25% 8%;
-    --foreground: 0 0% 98%;
-    --card: 250 20% 12%;
-    --card-foreground: 0 0% 98%;
-    --popover: 250 20% 12%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 270 80% 60%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 250 15% 18%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 250 15% 18%;
-    --muted-foreground: 250 10% 60%;
-    --accent: 45 100% 55%;
-    --accent-foreground: 250 25% 8%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 250 15% 20%;
-    --input: 250 15% 20%;
-    --ring: 270 80% 60%;
-    --chart-1: 280 70% 60%;
-    --chart-2: 200 70% 50%;
-    --chart-3: 45 90% 55%;
-    --chart-4: 340 70% 55%;
-    --chart-5: 160 60% 45%;
-    --radius: 0.75rem;
-    
-    /* Custom gaming colors */
-    --game-purple: 270 80% 60%;
-    --game-pink: 330 80% 60%;
-    --game-blue: 210 90% 55%;
-    --game-cyan: 185 80% 50%;
-    --game-yellow: 45 100% 55%;
-    --game-orange: 25 95% 55%;
-    --game-green: 150 70% 45%;
-    
-    --sidebar-background: 250 20% 10%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 270 80% 60%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 250 15% 18%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 250 15% 20%;
-    --sidebar-ring: 270 80% 60%;
+    /* The studio */
+    --stage: 45 100% 54%;
+    --ink: 232 40% 8%;
+    --ink-raised: 232 28% 15%;
+    --tile: 229 80% 46%;
+    --tile-lit: 227 88% 55%;
+    --tile-spent: 230 55% 17%;
+    --value: 47 100% 60%;
+    --buzzer: 4 82% 48%;
+    --buzzer-edge: 4 85% 30%;
+
+    /* UI components */
+    --background: var(--stage);
+    --foreground: var(--ink);
+    --card: 0 0% 100%;
+    --card-foreground: var(--ink);
+    --popover: 0 0% 100%;
+    --popover-foreground: var(--ink);
+    --primary: var(--ink);
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 100% 80%;
+    --secondary-foreground: var(--ink);
+    --muted: 45 100% 80%;
+    --muted-foreground: 38 70% 16%;
+    --accent: 45 100% 80%;
+    --accent-foreground: var(--ink);
+    --destructive: 4 85% 36%;
+    --destructive-foreground: 0 0% 100%;
+    --border: var(--ink);
+    --input: var(--ink);
+    --ring: var(--tile);
+    --chart-1: var(--tile);
+    --chart-2: var(--buzzer);
+    --chart-3: var(--stage);
+    --chart-4: var(--ink);
+    --chart-5: var(--tile-lit);
+    --radius: 0.25rem;
+
+    --sidebar-background: var(--ink);
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: var(--stage);
+    --sidebar-primary-foreground: var(--ink);
+    --sidebar-accent: var(--ink-raised);
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: var(--ink-raised);
+    --sidebar-ring: var(--stage);
+  }
+
+  /* Screens shown on the TV and idle phones: lights down */
+  .lights-down {
+    --background: var(--ink);
+    --foreground: 0 0% 100%;
+    --muted-foreground: 230 20% 74%;
+    --ring: var(--stage);
   }
 }
 
@@ -58,86 +68,52 @@
   body {
     @apply bg-background text-foreground;
   }
+  .lights-down {
+    @apply bg-background text-foreground;
+  }
 }
 
-/* Custom utility classes for gaming gradients */
-@layer utilities {
-  .gradient-game-bg {
-    background: linear-gradient(135deg, 
-      hsl(250 25% 8%) 0%, 
-      hsl(270 30% 12%) 50%, 
-      hsl(250 25% 8%) 100%
-    );
+@layer components {
+  /* The board sizes its lettering from its own box, so it fits a TV and a phone alike. */
+  .board {
+    container-type: size;
   }
-  
-  .gradient-primary {
-    background: linear-gradient(135deg, 
-      hsl(var(--game-purple)) 0%, 
-      hsl(var(--game-pink)) 100%
-    );
+  .board-grid {
+    display: grid;
+    height: 100%;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.05fr) repeat(5, minmax(0, 1fr));
+    gap: clamp(3px, 0.6cqw, 9px);
   }
-  
-  .gradient-accent {
-    background: linear-gradient(135deg, 
-      hsl(var(--game-yellow)) 0%, 
-      hsl(var(--game-orange)) 100%
-    );
+  .board-category {
+    font-size: clamp(11px, min(calc(21cqw / var(--cols)), 5.4cqh), 48px);
   }
-  
-  .gradient-cool {
-    background: linear-gradient(135deg, 
-      hsl(var(--game-blue)) 0%, 
-      hsl(var(--game-cyan)) 100%
-    );
+  .board-value {
+    font-size: min(calc(38cqw / var(--cols)), 12cqh);
+    text-shadow: 0.05em 0.05em 0 hsl(var(--ink));
   }
-  
-  .text-gradient-primary {
-    background: linear-gradient(135deg, 
-      hsl(var(--game-purple)) 0%, 
-      hsl(var(--game-pink)) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  .clue-text {
+    font-size: clamp(1.25rem, min(5.4cqw, 9cqh), 5rem);
   }
-  
-  .text-gradient-accent {
-    background: linear-gradient(135deg, 
-      hsl(var(--game-yellow)) 0%, 
-      hsl(var(--game-orange)) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  .clue-text-long {
+    font-size: clamp(1.1rem, min(4cqw, 6.6cqh), 3.6rem);
   }
-  
-  .text-gradient-cool {
-    background: linear-gradient(135deg, 
-      hsl(var(--game-blue)) 0%, 
-      hsl(var(--game-cyan)) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+
+  .buzzer {
+    box-shadow: 0 0.09em 0 0 hsl(var(--buzzer-edge)), 0 0.09em 0 0.07em hsl(var(--ink));
+    transition: transform 70ms ease-out, box-shadow 70ms ease-out;
   }
-  
-  .glow-primary {
-    box-shadow: 0 0 30px hsl(var(--game-purple) / 0.4);
+  .buzzer:not(:disabled):active {
+    transform: translateY(0.07em);
+    box-shadow: 0 0.02em 0 0 hsl(var(--buzzer-edge)), 0 0.02em 0 0.07em hsl(var(--ink));
   }
-  
-  .glow-accent {
-    box-shadow: 0 0 30px hsl(var(--game-yellow) / 0.4);
-  }
-  
-  .glow-cool {
-    box-shadow: 0 0 30px hsl(var(--game-blue) / 0.4);
-  }
-  
-  .glass {
-    @apply bg-white/5 backdrop-blur-md border border-white/10;
-  }
-  
-  .glass-card {
-    @apply bg-card/80 backdrop-blur-md border border-white/10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

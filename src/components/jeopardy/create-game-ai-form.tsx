@@ -7,20 +7,18 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { doc } from "firebase/firestore";
 import { useFirestore, setDocumentNonBlocking } from "@/firebase";
-import { generateGameCode } from "@/lib/utils";
+import { cn, generateGameCode } from "@/lib/utils";
 import { generateGameCategoriesAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Sparkles, RefreshCw } from "lucide-react";
 import type { GameData } from "@/lib/types";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+
+const topicIdeas = ["e.g. capitals", "90s movies", "football", "food", "inventions"];
 
 const aiGameSchema = z.object({
   categories: z.array(z.object({
-    name: z.string().min(1, "Category name is required."),
+    name: z.string().min(1, "Give this one a topic."),
   })).length(5, "You must provide 5 category names."),
 });
 
@@ -57,8 +55,8 @@ export function CreateGameAIForm() {
       console.error("Error generating clues:", error);
       toast({
         variant: "destructive",
-        title: "Generation Failed",
-        description: "Failed to generate clues with AI. Please try again.",
+        title: "The AI could not write the clues",
+        description: "Try again in a moment, or write the board yourself.",
       });
       throw error;
     } finally {
@@ -101,133 +99,66 @@ export function CreateGameAIForm() {
 
       setDocumentNonBlocking(gameRef, gameData, {});
 
-      toast({
-        title: "AI Game Created!",
-        description: `Your game code is ${gameCode}. Redirecting to host page...`,
-      });
-
       router.push(`/host/${gameCode}`);
     } catch (error) {
+      // generateAllClues has already told the host what went wrong
       console.error("Error creating AI game:", error);
-      toast({
-        variant: "destructive",
-        title: "Uh oh! Something went wrong.",
-        description: "There was a problem creating your game. Please try again.",
-      });
     }
   }
+
+  const isBusy = isGenerating || isSubmitting;
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Sparkles className="h-5 w-5 text-accent" />
-            <p className="text-sm">
-              Just enter 5 category names, and AI will generate all the clues, answers, and Daily Doubles for you!
-            </p>
-          </div>
-          
+        <p className="max-w-2xl text-lg">
+          Name five topics. The AI writes five clues for each, from easy to hard, and hides the Daily Doubles.
+        </p>
+
+        <div className="grid gap-1.5 bg-ink p-1.5 md:grid-cols-5 md:gap-2 md:p-3">
           {form.watch("categories").map((_, index) => (
             <FormField
               key={index}
               control={form.control}
               name={`categories.${index}.name`}
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category {index + 1}</FormLabel>
+                <FormItem className="flex flex-col space-y-0">
+                  <FormLabel className="sr-only">Topic {index + 1}</FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder={`e.g., "World Capitals", "Famous Scientists", "90s Movies"...`}
+                    <input
                       {...field}
-                      disabled={isGenerating || isSubmitting}
+                      placeholder={topicIdeas[index]}
+                      autoComplete="off"
+                      disabled={isBusy}
+                      className="h-16 w-full bg-tile px-3 text-center font-headline text-3xl font-extrabold uppercase text-white outline-none placeholder:text-white/65 focus:bg-tile-lit focus:ring-4 focus:ring-inset focus:ring-white md:h-32 md:text-4xl"
                     />
                   </FormControl>
-                  {generatedClues[index] && (
-                    <FormDescription className="text-green-600 dark:text-green-400 flex items-center gap-2">
-                      ✓ Generated {generatedClues[index].clues.length} clues
-                    </FormDescription>
-                  )}
-                  <FormMessage />
+                  <FormMessage className="bg-white px-2 py-1 text-center font-bold" />
+                  <div aria-hidden className="hidden flex-1 pt-2 flex-col gap-2 md:flex">
+                    {[200, 400, 600, 800, 1000].map((value) => (
+                      <div
+                        key={value}
+                        className={cn(
+                          "flex h-16 items-center justify-center font-headline text-5xl font-black leading-none",
+                          generatedClues[index] ? "bg-tile text-value" : "bg-tile-spent text-white/25",
+                          isGenerating && "animate-pulse"
+                        )}
+                      >
+                        ${value}
+                      </div>
+                    ))}
+                  </div>
                 </FormItem>
               )}
             />
           ))}
         </div>
 
-        {/* Preview Generated Clues */}
-        {generatedClues.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Preview Generated Clues</h3>
-              {!isGenerating && generatedClues.length > 0 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setGeneratedClues([]);
-                    generateAllClues(form.getValues("categories"));
-                  }}
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Regenerate All
-                </Button>
-              )}
-            </div>
-            
-            <div className="grid gap-4">
-              {generatedClues.map((category, catIndex) => (
-                <Card key={catIndex}>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{category.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      {category.clues.map((clue: any, clueIndex: number) => (
-                        <div key={clueIndex} className="flex items-start gap-2 text-sm border-l-2 border-primary pl-3 py-1">
-                          <div className="flex-shrink-0 font-bold text-accent">${clue.value}</div>
-                          <div className="flex-grow">
-                            <p className="font-medium">{clue.clueText}</p>
-                            <p className="text-muted-foreground text-xs">Answer: {clue.answer}</p>
-                          </div>
-                          {clue.isDailyDouble && (
-                            <Badge variant="secondary" className="flex-shrink-0">DD</Badge>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-2">
-          <Button 
-            type="submit" 
-            size="lg" 
-            disabled={isGenerating || isSubmitting}
-            className="min-w-[200px]"
-          >
-            {isGenerating ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Generating with AI...
-              </>
-            ) : isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creating Game...
-              </>
-            ) : (
-              <>
-                <Sparkles className="mr-2 h-4 w-4" />
-                Generate & Create Game
-              </>
-            )}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Button type="submit" size="lg" disabled={isBusy}>
+            {isGenerating ? "Writing 25 clues" : isSubmitting ? "Opening the game" : "Write the clues and start"}
           </Button>
+          <p aria-live="polite">{isGenerating && "This can take up to a minute."}</p>
         </div>
       </form>
     </Form>

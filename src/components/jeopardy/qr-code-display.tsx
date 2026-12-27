@@ -2,10 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { Copy } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface QRCodeDisplayProps {
@@ -13,45 +10,44 @@ interface QRCodeDisplayProps {
 }
 
 export function QRCodeDisplay({ gameCode }: QRCodeDisplayProps) {
-  const [joinUrl, setJoinUrl] = useState('');
+  const [origin, setOrigin] = useState('');
 
   useEffect(() => {
     // Use NEXT_PUBLIC_APP_URL for a publicly accessible URL in development,
     // otherwise fall back to window.location.origin.
-    const origin = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-    const url = `${origin}/join?code=${gameCode}`;
-    setJoinUrl(url);
-  }, [gameCode]);
+    setOrigin(process.env.NEXT_PUBLIC_APP_URL || window.location.origin);
+  }, []);
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(joinUrl);
-    toast({
-      title: 'Copied to clipboard!',
-      description: 'The join link has been copied.',
-    });
+  const joinUrl = `${origin}/join?code=${gameCode}`;
+
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(joinUrl);
+      toast({ title: 'Join link copied' });
+    } catch {
+      toast({ variant: 'destructive', title: 'Could not copy the link', description: joinUrl });
+    }
   };
 
-  if (!joinUrl) {
-    return null; // Or a loading spinner
+  if (!origin) {
+    return null;
   }
 
   return (
-    <Card className="w-full max-w-md text-center glass-card border-border">
-      <CardHeader>
-        <CardTitle className="font-headline text-2xl text-gradient-primary">Players, Join Here!</CardTitle>
-        <CardDescription className="text-muted-foreground">Scan the QR code with your phone or use the link below.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4">
-        <div className="p-4 bg-white rounded-xl shadow-lg">
-          <QRCodeCanvas value={joinUrl} size={256} level="H" />
-        </div>
-        <div className="flex w-full items-center space-x-2">
-          <Input value={joinUrl} readOnly className="bg-secondary border-border" />
-          <Button variant="outline" size="icon" onClick={copyToClipboard} className="border-border hover:bg-secondary">
-            <Copy className="h-4 w-4" />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-6 sm:flex-row sm:items-center lg:gap-10">
+      <div className="w-fit border-[10px] border-ink bg-white p-4">
+        <QRCodeCanvas value={joinUrl} size={512} level="M" bgColor="#ffffff" fgColor="#0c0f1d" style={{ width: 'min(60vw, 34dvh)', height: 'min(60vw, 34dvh)' }} />
+      </div>
+      <div>
+        <p className="text-xl md:text-2xl">
+          Point your phone camera at this, or go to{' '}
+          <span className="font-bold [overflow-wrap:anywhere]">{origin.replace(/^https?:\/\//, '')}/join</span> and type
+        </p>
+        <p className="py-2 font-headline text-[clamp(4.5rem,10vw,10rem)] font-black leading-[0.85]">{gameCode}</p>
+        <Button variant="outline" onClick={copyToClipboard}>
+          Copy join link
+        </Button>
+      </div>
+    </div>
   );
 }

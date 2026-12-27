@@ -17,11 +17,28 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['PT Sans', 'sans-serif'],
-        headline: ['Playfair Display', 'serif'],
+        body: ['var(--font-body)', 'sans-serif'],
+        headline: ['var(--font-headline)', 'Impact', 'sans-serif'],
+        clue: ['var(--font-clue)', 'Georgia', 'serif'],
+        hand: ['var(--font-hand)', 'cursive'],
         code: ['monospace'],
       },
       colors: {
+        stage: 'hsl(var(--stage))',
+        ink: {
+          DEFAULT: 'hsl(var(--ink))',
+          raised: 'hsl(var(--ink-raised))',
+        },
+        tile: {
+          DEFAULT: 'hsl(var(--tile))',
+          lit: 'hsl(var(--tile-lit))',
+          spent: 'hsl(var(--tile-spent))',
+        },
+        value: 'hsl(var(--value))',
+        buzzer: {
+          DEFAULT: 'hsl(var(--buzzer))',
+          edge: 'hsl(var(--buzzer-edge))',
+        },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {
@@ -87,6 +104,10 @@ export default {
             height: 'var(--radix-accordion-content-height)',
           },
         },
+        'clue-open': {
+          from: { transform: 'scale(0.18)' },
+          to: { transform: 'scale(1)' },
+        },
         'accordion-up': {
           from: {
             height: 'var(--radix-accordion-content-height)',
@@ -99,6 +120,7 @@ export default {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'clue-open': 'clue-open 0.38s cubic-bezier(0.2, 0.8, 0.2, 1)',
       },
     },
   },
