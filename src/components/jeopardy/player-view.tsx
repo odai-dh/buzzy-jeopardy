@@ -94,7 +94,9 @@ export function PlayerView({ gameCode }: PlayerViewProps) {
         const currentData = gameDoc.data() as GameData;
         if (currentData.gameState.buzzedPlayer === null) {
           transaction.update(gameRef, { 
-            "gameState.buzzedPlayer": { playerId: playerId, answer: null, playerName: player.name } 
+            "gameState.buzzedPlayer": { playerId: playerId, answer: null, playerName: player.name },
+            // Restart the clock, or a late buzz is cancelled before they can answer
+            "gameState.timerStartedAt": Date.now(),
           });
           setIHaveBuzzed(true);
         }
